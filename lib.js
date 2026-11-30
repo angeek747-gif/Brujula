@@ -91,7 +91,9 @@ export function officialNow(series, latest, today) {
     const past = [...series].reverse().find((p) => p[0] <= today);
     return { current: past ? { ...latest, value: past[1], date: past[0] } : latest, next: latest };
   }
-  return { current: latest, next: null };
+  const last = series[series.length - 1];
+  const next = last && last[0] > today ? { ...latest, value: last[1], date: last[0] } : null;
+  return { current: latest, next };
 }
 
 /**

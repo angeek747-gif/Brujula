@@ -76,3 +76,9 @@ test('differential: pagar en Bs a BCV conviene si el USDT está por encima', () 
   assert.equal(r2?.best, 'usd');
   assert.equal(differential({ price: 0, cur: 'USD', storeRate: 0, feeBs: 0, feeUsd: 0 }, { usd: 1, usdt: 1 }), null);
 });
+
+test('officialNow detecta la próxima tasa en el historial', () => {
+  const r = officialNow([['2026-11-30', 920], ['2026-12-01', 930]], { value: 920, date: '2026-11-30' }, '2026-11-30');
+  assert.equal(r.current?.value, 920);
+  assert.equal(r.next?.value, 930);
+});

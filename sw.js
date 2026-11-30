@@ -1,5 +1,5 @@
 // Brújula: funcionamiento sin conexión y alertas en segundo plano.
-const VERSION = 'brujula-v1';
+const VERSION = 'brujula-v2';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'lib.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
