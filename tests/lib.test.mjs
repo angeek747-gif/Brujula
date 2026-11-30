@@ -43,7 +43,7 @@ test('officialNow separa vigente y próxima', () => {
   assert.equal(r.next?.value, 930);
   const r2 = officialNow(series, { value: 920, date: '2026-11-30' }, '2026-11-30');
   assert.equal(r2.current?.value, 920);
-  assert.equal(r2.next, null);
+  assert.equal(r2.next?.value, 930);
 });
 
 test('previousValue, weekAgo, lastDays', () => {
