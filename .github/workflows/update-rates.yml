@@ -1,0 +1,44 @@
+name: Actualizar tasas
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/update-rates.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-rates
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Probar el robot
+        run: node --test scripts/update-rates.test.mjs tests/lib.test.mjs
+      - name: Obtener tasas
+        run: node scripts/update-rates.mjs
+      - name: Guardar si cambiaron
+        run: |
+          git config user.name "brujula-bot"
+          git config user.email "brujula-bot@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Sin cambios"
+          else
+            git commit -m "Tasas $(TZ=America/Caracas date '+%Y-%m-%d %H:%M')"
+            git pull --rebase origin main
+            git push
+          fi

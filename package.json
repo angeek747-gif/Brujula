@@ -1,0 +1,6 @@
+{
+  "name": "brujula",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test scripts/update-rates.test.mjs tests/lib.test.mjs" }
+}

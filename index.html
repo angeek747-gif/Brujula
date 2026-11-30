@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Brújula · Tasas y calculadora en bolívares</title>
+  <meta name="description" content="Dólar BCV, Euro BCV y USDT P2P al momento. Convierte entre bolívares, dólares, euros y USDT en un toque. Funciona sin conexión.">
+  <meta name="theme-color" content="#0E3B43">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Brújula">
+  <meta property="og:title" content="Brújula · Tasas y calculadora">
+  <meta property="og:description" content="Dólar BCV, Euro BCV y USDT P2P con calculadora al instante.">
+  <meta property="og:image" content="icons/icon-512.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="" width="32" height="32">
+      <div>
+        <h1>Brújula</h1>
+        <p class="status" id="status"><span class="dot"></span><span id="status-text">Cargando tasas…</span></p>
+      </div>
+    </div>
+    <button class="icon-btn" id="refresh" aria-label="Actualizar tasas" title="Actualizar">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </header>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="banner" id="alert-banner" hidden></div>
+
+  <main>
+    <!-- ============ CALCULAR ============ -->
+    <section class="view active" id="view-calc" aria-label="Calcular">
+      <div class="rates" id="rate-cards"></div>
+
+      <div class="card converter">
+        <div class="field-label">
+          <span>Dólar a tasa</span>
+          <div class="seg" id="usd-mode" role="tablist">
+            <button data-mode="bcv" class="on">BCV</button>
+            <button data-mode="usdt">USDT</button>
+            <button data-mode="avg">Promedio</button>
+            <button data-mode="custom">Propia</button>
+          </div>
+        </div>
+        <div class="custom-rate" id="custom-rate-wrap" hidden>
+          <label>Tu tasa (Bs por $) <input id="custom-rate" inputmode="decimal" placeholder="Ej: 1.000,00"></label>
+        </div>
+        <p class="next-rate" id="next-rate" hidden></p>
+
+        <div class="io">
+          <label class="io-row">
+            <span class="sr">Monto</span>
+            <input id="amount" class="big-input" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Monto a convertir">
+            <select id="from" class="cur" aria-label="Moneda de origen"></select>
+          </label>
+          <button class="swap" id="swap" aria-label="Invertir monedas" title="Invertir">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="io-row result">
+            <output id="result" class="big-output">0,00</output>
+            <select id="to" class="cur" aria-label="Moneda de destino"></select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="copy-amount">Copiar monto</button>
+          <button class="btn" id="copy-summary">Copiar resumen</button>
+          <button class="btn ghost" id="save-fav" aria-label="Guardar como frecuente" title="Guardar como frecuente">★</button>
+          <button class="btn ghost" id="clear" aria-label="Limpiar">Limpiar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Equivale a</h2>
+        <ul class="equiv" id="equiv"></ul>
+      </div>
+
+      <div class="card" id="favs-card" hidden>
+        <h2>Montos frecuentes</h2>
+        <div class="chips" id="favs"></div>
+      </div>
+    </section>
+
+    <!-- ============ HISTORIAL ============ -->
+    <section class="view" id="view-hist" aria-label="Historial">
+      <div class="card">
+        <div class="seg wide" id="series-seg">
+          <button data-series="usd_bcv" class="on">Dólar BCV</button>
+          <button data-series="eur_bcv">Euro BCV</button>
+          <button data-series="usdt">USDT</button>
+        </div>
+        <div class="hist-head">
+          <div>
+            <p class="muted" id="hist-label">Dólar BCV</p>
+            <p class="hist-value" id="hist-value">—</p>
+          </div>
+          <div class="seg" id="range-seg">
+            <button data-range="7" class="on">7D</button>
+            <button data-range="30">30D</button>
+            <button data-range="365">1A</button>
+          </div>
+        </div>
+        <div class="chart" id="chart"></div>
+        <div class="stats" id="hist-stats"></div>
+      </div>
+
+      <div class="card">
+        <h2>Brecha cambiaria</h2>
+        <p class="muted small">Diferencia entre el USDT P2P y el dólar BCV.</p>
+        <div class="gap" id="gap"></div>
+        <div class="chart small-chart" id="gap-chart"></div>
+      </div>
+
+      <div class="card">
+        <h2>Últimos días</h2>
+        <table class="days" id="days"></table>
+      </div>
+    </section>
+
+    <!-- ============ LISTA ============ -->
+    <section class="view" id="view-list" aria-label="Lista">
+      <div class="card">
+        <div class="field-label">
+          <h2>Mi lista</h2>
+          <select id="list-cur" class="cur small" aria-label="Moneda de los precios"></select>
+        </div>
+        <form class="add-item" id="add-item">
+          <input id="item-name" placeholder="Artículo (opcional)" autocomplete="off">
+          <input id="item-qty" inputmode="decimal" placeholder="Cant." value="1" aria-label="Cantidad">
+          <input id="item-price" inputmode="decimal" placeholder="Precio" aria-label="Precio" required>
+          <button class="btn primary" type="submit">Sumar</button>
+        </form>
+        <ul class="items" id="items"></ul>
+        <p class="empty" id="items-empty">Suma artículos o montos y te doy el total en todas las monedas.</p>
+      </div>
+      <div class="card totals-card">
+        <h2>Total</h2>
+        <ul class="equiv" id="list-totals"></ul>
+        <div class="actions">
+          <button class="btn primary" id="copy-list">Copiar lista</button>
+          <button class="btn ghost" id="clear-list">Vaciar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MÁS ============ -->
+    <section class="view" id="view-more" aria-label="Más herramientas">
+      <div class="card">
+        <h2>¿Qué me conviene pagar?</h2>
+        <p class="muted small">Compara pagar en bolívares o en dólares/USDT, con comisiones. Todo se mide en USDT, lo que de verdad te cuesta.</p>
+        <div class="grid2">
+          <label>Precio <input id="d-price" inputmode="decimal" placeholder="0"></label>
+          <label>Moneda del precio
+            <select id="d-cur"><option value="USD">Dólares ($)</option><option value="VES">Bolívares (Bs)</option></select>
+          </label>
+          <label>Tasa del comercio <input id="d-store" inputmode="decimal" placeholder="BCV"></label>
+          <label>Comisión pago en Bs (%) <input id="d-fee-bs" inputmode="decimal" placeholder="0"></label>
+          <label class="span2">Comisión pago en $/USDT (%) <input id="d-fee-usd" inputmode="decimal" placeholder="0"></label>
+        </div>
+        <div class="diff" id="diff"></div>
+      </div>
+
+      <div class="card">
+        <h2>Alertas de tasa</h2>
+        <p class="muted small">Te aviso cuando una tasa suba o baje del valor que elijas.</p>
+        <form class="alert-form" id="alert-form">
+          <select id="a-series" aria-label="Tasa"><option value="usd_bcv">Dólar BCV</option><option value="eur_bcv">Euro BCV</option><option value="usdt">USDT</option></select>
+          <select id="a-dir" aria-label="Condición"><option value="above">sube de</option><option value="below">baja de</option></select>
+          <input id="a-value" inputmode="decimal" placeholder="Bs" aria-label="Valor" required>
+          <button class="btn primary" type="submit">Crear</button>
+        </form>
+        <ul class="alerts" id="alerts"></ul>
+        <button class="btn ghost full" id="notif-btn" hidden>Activar avisos en el teléfono</button>
+      </div>
+
+      <div class="card">
+        <div class="field-label"><h2>Mis conversiones</h2><button class="link" id="clear-history">Borrar</button></div>
+        <ul class="recent" id="recent"></ul>
+        <p class="empty" id="recent-empty">Aquí aparecerán tus últimas conversiones.</p>
+      </div>
+
+      <div class="card" id="install-card">
+        <h2>Instálala en tu teléfono</h2>
+        <p class="muted small" id="install-text">Ábrela desde la pantalla de inicio como una app más, y funciona sin conexión.</p>
+        <button class="btn primary full" id="install-btn" hidden>Instalar Brújula</button>
+      </div>
+
+      <div class="card about">
+        <h2>De dónde salen las tasas</h2>
+        <ul class="sources" id="sources"></ul>
+        <p class="muted small">Dólar y euro: tasas oficiales publicadas por el Banco Central de Venezuela. USDT: mediana de anuncios de Binance P2P (referencia de mercado). Se revisan cada 30 minutos. Brújula no fija tasas, no está afiliada a ningún organismo y no es asesoría financiera.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Secciones">
+    <button data-view="calc" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg>Calcular</button>
+    <button data-view="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 15l4-4 3 3 6-7"/></svg>Historial</button>
+    <button data-view="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Lista</button>
+    <button data-view="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Más</button>
+  </nav>
+</body>
+</html>
