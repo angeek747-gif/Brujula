@@ -48,7 +48,10 @@ function toast(msg) {
   toastTimer = window.setTimeout(() => t.classList.remove('show'), 1800);
 }
 async function copy(text, msg = 'Copiado') {
+  // @ts-ignore: puente que existe solo dentro de la app de Android
+  const android = window.BrujulaAndroid;
   try {
+    if (android) { android.copy(text); if (navigator.vibrate) navigator.vibrate(15); toast(msg); return; }
     await navigator.clipboard.writeText(text);
   } catch {
     const ta = document.createElement('textarea');
@@ -657,7 +660,7 @@ function bind() {
     deferred = null; $('#install-btn').hidden = true;
   });
   const standalone = window.matchMedia('(display-mode: standalone)').matches || /** @type {any} */ (navigator).standalone;
-  if (standalone) $('#install-card').hidden = true;
+  if (standalone || /BrujulaApp/.test(navigator.userAgent)) $('#install-card').hidden = true;
   else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
     $('#install-text').innerHTML = 'En iPhone: abre esta página en Safari, toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.';
   }

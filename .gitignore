@@ -1,0 +1,8 @@
+
+# Llaves de firma: nunca en el repo
+*.p12
+*.jks
+*.keystore
+android/build/
+android/app/build/
+android/.gradle/
