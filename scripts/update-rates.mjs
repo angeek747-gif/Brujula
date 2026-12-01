@@ -1,4 +1,4 @@
-// Robot de tasas de Brújula (se ejecuta cada 30 min en GitHub Actions).
+// Robot de tasas de Brújula (se ejecuta cada 15 min en GitHub Actions).
 // Corre en GitHub Actions (Node 22, sin dependencias) y escribe:
 //   data/latest.json  -> últimas tasas + hora de actualización
 //   data/history.json -> una cifra por día y por tasa (para los gráficos)
