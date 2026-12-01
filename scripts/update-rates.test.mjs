@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseVeNumber, median, parseBcvHtml, pickDolarApi, parseBinanceAds,
-  upsertPoint, historyFromDolarApi, mergeSeries, plausible, caracasDate,
+  upsertPoint, historyFromDolarApi, mergeSeries, plausible, caracasDate, dailyChange,
 } from './update-rates.mjs';
 
 const BCV_HTML = `
@@ -76,4 +76,12 @@ test('plausible', () => {
 
 test('caracasDate', () => {
   assert.equal(caracasDate(new Date('2026-12-01T02:00:00Z')), '2026-11-30');
+});
+
+test('dailyChange', () => {
+  const s = [['2026-11-29', 100], ['2026-11-30', 101], ['2026-12-01', 99.99]];
+  assert.equal(dailyChange(s, '2026-11-30'), 1);
+  assert.equal(dailyChange(s, '2026-12-01'), -1);
+  assert.equal(dailyChange(s, '2026-11-29'), null);
+  assert.equal(dailyChange(s, '2026-12-05'), null);
 });

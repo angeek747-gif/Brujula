@@ -153,6 +153,18 @@ export function plausible(next, prev) {
 
 const round = (n) => Math.round(n * 1e4) / 1e4;
 
+/**
+ * Variación (%) del valor de `date` frente al día anterior con dato. null si falta alguno.
+ * @param {Point[]} series @param {string} date
+ */
+export function dailyChange(series, date) {
+  const i = series.findIndex((p) => p[0] === date);
+  if (i < 1) return null;
+  const now = series[i][1], prev = series[i - 1][1];
+  if (!(now > 0) || !(prev > 0)) return null;
+  return Math.round(((now - prev) / prev) * 1e4) / 100;
+}
+
 // ---------- obtención ----------
 
 async function getOfficial() {
@@ -257,7 +269,13 @@ async function main() {
   const nextEur = lastU ? history.eur_bcv.find((p) => p[0] === lastU[0]) : null;
   const bcvNext = lastU && lastU[0] > today ? { date: lastU[0], usd: lastU[1], eur: nextEur ? nextEur[1] : null } : null;
 
-  const latest = { updatedAt: new Date().toISOString(), rates, bcvNext };
+  const changes = {
+    usd_bcv: dailyChange(history.usd_bcv, rates.usd_bcv?.date || today),
+    eur_bcv: dailyChange(history.eur_bcv, rates.eur_bcv?.date || today),
+    usdt: dailyChange(history.usdt, today),
+  };
+
+  const latest = { updatedAt: new Date().toISOString(), rates, bcvNext, changes };
   await writeFile(LATEST, JSON.stringify(latest, null, 2) + '\n');
   await writeFile(HISTORY, JSON.stringify(history) + '\n');
   console.log('OK', JSON.stringify(rates));

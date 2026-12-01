@@ -103,7 +103,9 @@ public class RatesWidget extends AppWidgetProvider {
         if (json == null) json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("json", null);
         if (json != null) {
             try {
-                JSONObject rates = new JSONObject(json).getJSONObject("rates");
+                JSONObject root = new JSONObject(json);
+                JSONObject rates = root.getJSONObject("rates");
+                JSONObject changes = root.optJSONObject("changes");
                 double usd = rates.getJSONObject("usd_bcv").getDouble("value");
                 double eur = rates.getJSONObject("eur_bcv").getDouble("value");
                 JSONObject u = rates.getJSONObject("usdt");
@@ -111,12 +113,16 @@ public class RatesWidget extends AppWidgetProvider {
                 v.setTextViewText(R.id.w_usd, nf.format(usd));
                 v.setTextViewText(R.id.w_eur, nf.format(eur));
                 v.setTextViewText(R.id.w_usdt, nf.format(usdt));
-                String gap = "Brecha " + nf.format((usdt - usd) / usd * 100) + " %";
+                setChange(v, R.id.w_usd_chg, changes, "usd_bcv", nf);
+                setChange(v, R.id.w_eur_chg, changes, "eur_bcv", nf);
+                setChange(v, R.id.w_usdt_chg, changes, "usdt", nf);
+                v.setTextViewText(R.id.w_gap, "Brecha " + nf.format((usdt - usd) / usd * 100) + " %");
                 if (u.optDouble("buy", 0) > 0 && u.optDouble("sell", 0) > 0) {
-                    gap += "  ·  USDT C " + nf.format(u.getDouble("buy")) + " / V " + nf.format(u.getDouble("sell"));
+                    v.setTextViewText(R.id.w_sides, "USDT C " + nf.format(u.getDouble("buy")) + " · V " + nf.format(u.getDouble("sell")));
+                } else {
+                    v.setTextViewText(R.id.w_sides, "");
                 }
-                v.setTextViewText(R.id.w_gap, gap);
-                if (status == null) status = "Act. " + timeOf(new JSONObject(json).optString("updatedAt", ""));
+                if (status == null) status = timeOf(root.optString("updatedAt", ""));
             } catch (Exception ignored) { }
         }
         v.setTextViewText(R.id.w_time, status != null ? status : "Sin datos");
@@ -131,12 +137,31 @@ public class RatesWidget extends AppWidgetProvider {
         m.updateAppWidget(new ComponentName(context, RatesWidget.class), v);
     }
 
+    /** "▲ 0,16 %" en verde, "▼ 0,37 %" en coral, o vacío si no hay dato. */
+    private static void setChange(RemoteViews v, int id, JSONObject changes, String key, NumberFormat nf) {
+        if (changes == null || changes.isNull(key)) {
+            v.setTextViewText(id, "");
+            return;
+        }
+        double c = changes.optDouble(key, 0);
+        if (c > 0.004) {
+            v.setTextViewText(id, "▲ " + nf.format(c) + " %");
+            v.setTextColor(id, 0xFF8FE3B5);
+        } else if (c < -0.004) {
+            v.setTextViewText(id, "▼ " + nf.format(-c) + " %");
+            v.setTextColor(id, 0xFFFFB2A0);
+        } else {
+            v.setTextViewText(id, "● 0,00 %");
+            v.setTextColor(id, 0xFFB7CFCF);
+        }
+    }
+
     private static String timeOf(String iso) {
         try {
             SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
             in.setTimeZone(TimeZone.getTimeZone("UTC"));
             Date d = in.parse(iso.substring(0, 19));
-            SimpleDateFormat out = new SimpleDateFormat("d/M h:mm a", new Locale("es", "VE"));
+            SimpleDateFormat out = new SimpleDateFormat("h:mm a", new Locale("es", "VE"));
             out.setTimeZone(TimeZone.getTimeZone("America/Caracas"));
             return out.format(d);
         } catch (Exception e) {
