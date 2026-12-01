@@ -1,0 +1,38 @@
+name: Relevo de tasas
+
+# GitHub no siempre dispara los horarios (cron) de forma fiable.
+# Este relevo lanza "Actualizar tasas" cada 15 minutos durante ~5 h 45 min
+# y, antes de terminar, se relanza a sí mismo para seguir sin cortes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/relevo.yml'
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: relevo
+  cancel-in-progress: true
+
+jobs:
+  relevo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Lanzar el robot cada 15 minutos
+        run: |
+          for i in $(seq 1 23); do
+            gh workflow run update-rates.yml --ref main || echo "No se pudo lanzar (intento $i)"
+            sleep 900
+          done
+      - name: Pasar el relevo
+        if: ${{ !cancelled() }}
+        run: gh workflow run relevo.yml --ref main
