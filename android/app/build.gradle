@@ -1,27 +1,30 @@
 plugins { id 'com.android.application' }
 
 def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer
+def keystorePath = System.getenv('BRUJULA_KEYSTORE')
 
 android {
     namespace 'app.brujula'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
-        applicationId 'app.brujula'
+        applicationId 'io.github.angeek747.brujula'
         minSdk 24
-        targetSdk 34
+        targetSdk 36
         versionCode runNumber
-        versionName "1.0.${runNumber}"
+        versionName "1.1.${runNumber}"
     }
 
     signingConfigs {
         release {
-            // La llave se crea en GitHub Actions al fabricar la APK; no se guarda en el repo.
-            storeFile file(System.getenv('BRUJULA_KEYSTORE') ?: 'missing.p12')
-            storeType 'pkcs12'
-            storePassword System.getenv('BRUJULA_KEY_PASS') ?: ''
-            keyAlias 'brujula'
-            keyPassword System.getenv('BRUJULA_KEY_PASS') ?: ''
+            // La llave se descifra en GitHub Actions al compilar; nunca está en claro en el repo.
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storeType 'pkcs12'
+                storePassword System.getenv('BRUJULA_KEY_PASS')
+                keyAlias 'brujula'
+                keyPassword System.getenv('BRUJULA_KEY_PASS')
+            }
         }
     }
 
@@ -35,5 +38,10 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
     }
 }

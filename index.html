@@ -15,6 +15,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <script>try{var t=(JSON.parse(localStorage.getItem('brujula:v1')||'{}').theme)||'auto';if(t!=='auto')document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 </head>
@@ -27,9 +28,15 @@
         <p class="status" id="status"><span class="dot"></span><span id="status-text">Cargando tasas…</span></p>
       </div>
     </div>
+    <div class="topbar-actions">
+    <button class="icon-btn" id="theme-toggle" aria-label="Cambiar modo claro u oscuro" title="Modo oscuro">
+      <svg class="moon" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
     <button class="icon-btn" id="refresh" aria-label="Actualizar tasas" title="Actualizar">
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
+    </div>
   </header>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -186,6 +193,7 @@
           <button class="btn primary" type="submit">Crear</button>
         </form>
         <ul class="alerts" id="alerts"></ul>
+        <label class="check" id="bcv-notify-wrap" hidden><input type="checkbox" id="bcv-notify"> Avisarme cuando el BCV publique la tasa nueva</label>
         <button class="btn ghost full" id="notif-btn" hidden>Activar avisos en el teléfono</button>
       </div>
 
@@ -201,11 +209,22 @@
         <button class="btn primary full" id="install-btn" hidden>Instalar Brújula</button>
       </div>
 
+      <div class="card">
+        <h2>Apariencia</h2>
+        <div class="seg wide theme-seg" id="theme-seg">
+          <button data-theme="auto">Automático</button>
+          <button data-theme="light">Claro</button>
+          <button data-theme="dark">Oscuro</button>
+        </div>
+      </div>
+
       <div class="card about">
         <h2>De dónde salen las tasas</h2>
         <ul class="sources" id="sources"></ul>
-        <p class="muted small">Dólar y euro: tasas oficiales publicadas por el Banco Central de Venezuela. USDT: mediana de anuncios de Binance P2P (referencia de mercado). Se revisan cada 30 minutos. Brújula no fija tasas, no está afiliada a ningún organismo y no es asesoría financiera.</p>
+        <p class="muted small">Dólar y euro: tasas oficiales publicadas por el Banco Central de Venezuela. USDT: mediana de anuncios de Binance P2P (referencia de mercado). Se revisan cada 30 minutos. Brújula no fija tasas, no es una app oficial del BCV ni de Binance, no está afiliada a ningún organismo y no es asesoría financiera.</p>
+        <p class="muted small"><a href="privacy.html" style="color:inherit">Política de privacidad</a> · Versión web y app hechas por José Ángel Durán.</p>
       </div>
+      <p class="legal">App no oficial · Tasas de referencia</p>
     </section>
   </main>
 

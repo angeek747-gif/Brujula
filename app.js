@@ -17,6 +17,8 @@ const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.quer
 const defaults = {
   usdMode: /** @type {import('./lib.js').UsdMode} */ ('bcv'),
   usdtSide: /** @type {import('./lib.js').UsdtSide} */ ('avg'),
+  theme: /** @type {'auto'|'light'|'dark'} */ ('auto'),
+  bcvNotify: false,
   custom: '',
   from: /** @type {Cur} */ ('USD'),
   to: /** @type {Cur} */ ('VES'),
@@ -39,6 +41,25 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 
 let online = true;
 
+/** Puente con la app de Android (no existe en el navegador). */
+// @ts-ignore
+const android = /** @type {any} */ (window.BrujulaAndroid || null);
+const hasNative = (/** @type {string} */ fn) => !!android && typeof android[fn] === 'function';
+
+// ---------- tema ----------
+function effectiveDark() {
+  return S.theme === 'dark' || (S.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function applyTheme() {
+  const root = document.documentElement;
+  if (S.theme === 'auto') delete root.dataset.theme; else root.dataset.theme = S.theme;
+  document.querySelectorAll('#theme-seg button').forEach((b) => b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.theme === S.theme));
+  const btn = document.getElementById('theme-toggle');
+  if (btn) btn.setAttribute('title', effectiveDark() ? 'Modo claro' : 'Modo oscuro');
+  if (hasNative('setDarkMode')) try { android.setDarkMode(effectiveDark()); } catch { /* nada */ }
+  if (document.querySelector('#view-hist.active')) renderHist();
+}
+
 // ---------- utilidades de interfaz ----------
 let toastTimer = 0;
 function toast(msg) {
@@ -49,10 +70,8 @@ function toast(msg) {
   toastTimer = window.setTimeout(() => t.classList.remove('show'), 2800);
 }
 async function copy(text, msg = 'Copiado') {
-  // @ts-ignore: puente que existe solo dentro de la app de Android
-  const android = window.BrujulaAndroid;
   try {
-    if (android) { android.copy(text); if (navigator.vibrate) navigator.vibrate(15); toast(msg); return; }
+    if (hasNative('copy')) { android.copy(text); if (navigator.vibrate) navigator.vibrate(15); toast(msg); return; }
     await navigator.clipboard.writeText(text);
   } catch {
     const ta = document.createElement('textarea');
@@ -105,9 +124,7 @@ async function getJson(url) {
  * @returns {Promise<{ buy: number, sell: number } | null>}
  */
 function liveUsdt() {
-  // @ts-ignore: puente de la app de Android
-  const android = window.BrujulaAndroid;
-  if (!android || typeof android.fetchLive !== 'function') return Promise.resolve(null);
+  if (!hasNative('fetchLive')) return Promise.resolve(null);
   return new Promise((resolve) => {
     const timer = setTimeout(() => resolve(null), 15000);
     // @ts-ignore
@@ -191,7 +208,10 @@ function renderStatus() {
   if (!up) { $('#status-text').textContent = online ? 'Cargando tasas…' : 'Sin conexión y sin tasas guardadas'; return; }
   const old = Date.now() - new Date(up).getTime() > 3 * 3600e3;
   if (!online) el.classList.add('offline'); else if (old) el.classList.add('stale');
-  $('#status-text').textContent = online ? `Actualizado ${ago(up)} · ${timeStr(up)}` : `Sin conexión · tasas de ${timeStr(up)}`;
+  const sameDay = caracasToday(new Date(up)) === caracasToday();
+  const when = sameDay ? new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', hour: 'numeric', minute: '2-digit' }).format(new Date(up)) : timeStr(up);
+  $('#status-text').textContent = online ? `Act. ${ago(up)} · ${when}` : `Sin conexión · tasas de ${when}`;
+  $('#status').title = `Última actualización: ${timeStr(up)}`;
 }
 
 function changeHtml(pct) {
@@ -354,7 +374,7 @@ function renderHist() {
   const gapNow = pctChange(c.usdtAvg, c.usd);
   $('#gap').innerHTML = `<span class="pct">${fmtPct(gapNow)}</span><span class="muted">${fmt(c.usdtAvg - c.usd)} Bs más por cada dólar en USDT</span>`;
   const gpts = lastDays(gapSeries(h.usd_bcv, h.usdt).filter((p) => p[0] <= c.today), S.range, c.today);
-  drawChart($('#gap-chart'), gpts, { fmtY: (v) => fmtPct(v, 1), color: 'var(--petrol-2)' });
+  drawChart($('#gap-chart'), gpts, { fmtY: (v) => fmtPct(v, 1), color: 'var(--chart-2)' });
 
   // tabla de días
   const days = [...new Set([...h.usd_bcv, ...h.usdt].map((p) => p[0]))].filter((d) => d <= c.today).sort().reverse().slice(0, 10);
@@ -424,7 +444,9 @@ function renderAlerts() {
       <button class="del" data-del aria-label="Borrar alerta">×</button>
     </li>`).join('') || '<li class="muted small">No tienes alertas.</li>';
   const nb = $('#notif-btn');
-  nb.hidden = !('Notification' in window) || Notification.permission !== 'default' || !S.alerts.length;
+  nb.hidden = hasNative('requestNotifications') || !('Notification' in window) || Notification.permission !== 'default' || !S.alerts.length;
+  $('#bcv-notify-wrap').hidden = !hasNative('saveAlerts');
+  /** @type {HTMLInputElement} */ ($('#bcv-notify')).checked = S.bcvNotify;
 }
 
 function renderRecent() {
@@ -458,12 +480,24 @@ function renderAll() {
 
 // ---------- alertas ----------
 async function syncAlertsToWorker() {
+  if (hasNative('saveAlerts')) {
+    try { android.saveAlerts(JSON.stringify({ alerts: S.alerts, bcvNotify: S.bcvNotify })); } catch { /* nada */ }
+  }
   try {
     const cache = await caches.open('brujula-state');
     await cache.put('./__alerts', new Response(JSON.stringify(S.alerts), { headers: { 'Content-Type': 'application/json' } }));
   } catch { /* sin caché disponible */ }
 }
 async function pullFiredFromWorker() {
+  if (hasNative('getFired')) {
+    try {
+      /** @type {Record<string,string>} */
+      const fired = JSON.parse(android.getFired() || '{}');
+      let changed = false;
+      for (const a of S.alerts) if (!a.fired && fired[a.id]) { a.fired = fired[a.id]; changed = true; }
+      if (changed) { save(); renderAlerts(); }
+    } catch { /* nada */ }
+  }
   try {
     const cache = await caches.open('brujula-state');
     const res = await cache.match('./__fired');
@@ -491,7 +525,9 @@ async function checkAlerts() {
   const banner = $('#alert-banner');
   banner.hidden = false;
   banner.innerHTML = `<div><span>🔔 ${esc(msgs.join(' · '))}</span><button aria-label="Cerrar">×</button></div>`;
-  if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
+  if (hasNative('notify')) {
+    for (const m of msgs) try { android.notify('Brújula', m); } catch { /* el banner ya avisa */ }
+  } else if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
     try {
       const reg = await navigator.serviceWorker.ready;
       for (const m of msgs) await reg.showNotification('Brújula', { body: m, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: m });
@@ -607,6 +643,22 @@ function bind() {
     if (b?.dataset.view) switchView(b.dataset.view);
   });
   $('#refresh').addEventListener('click', () => loadData(true));
+  $('#theme-toggle').addEventListener('click', () => {
+    S.theme = effectiveDark() ? 'light' : 'dark';
+    save(); applyTheme();
+  });
+  $('#theme-seg').addEventListener('click', (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest('button');
+    if (!b) return;
+    S.theme = /** @type {any} */ (b.dataset.theme);
+    save(); applyTheme();
+  });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.theme === 'auto') applyTheme(); });
+  $('#bcv-notify').addEventListener('change', () => {
+    S.bcvNotify = /** @type {HTMLInputElement} */ ($('#bcv-notify')).checked;
+    save(); syncAlertsToWorker();
+    if (S.bcvNotify && hasNative('requestNotifications')) try { android.requestNotifications(); } catch { /* nada */ }
+  });
 
   // historial
   $('#series-seg').addEventListener('click', (e) => {
@@ -676,7 +728,9 @@ function bind() {
     /** @type {HTMLInputElement} */ ($('#a-value')).value = '';
     save(); renderAlerts(); syncAlertsToWorker();
     toast('Alerta creada');
-    if ('Notification' in window && Notification.permission === 'default') {
+    if (hasNative('requestNotifications')) {
+      try { android.requestNotifications(); } catch { /* nada */ }
+    } else if ('Notification' in window && Notification.permission === 'default') {
       try { await Notification.requestPermission(); } catch { /* nada */ }
       renderAlerts(); enablePeriodicSync();
     }
@@ -723,7 +777,7 @@ function bind() {
     deferred = null; $('#install-btn').hidden = true;
   });
   const standalone = window.matchMedia('(display-mode: standalone)').matches || /** @type {any} */ (navigator).standalone;
-  if (standalone || /BrujulaApp/.test(navigator.userAgent)) $('#install-card').hidden = true;
+  if (standalone || android || /BrujulaApp/.test(navigator.userAgent)) $('#install-card').hidden = true;
   else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
     $('#install-text').innerHTML = 'En iPhone: abre esta página en Safari, toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.';
   }
@@ -738,6 +792,7 @@ function bind() {
 
 // ---------- arranque ----------
 bind();
+applyTheme();
 renderAll();
 {
   const h = location.hash.replace('#', '');

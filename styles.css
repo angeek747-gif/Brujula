@@ -12,21 +12,51 @@
   --down: #C2401F;
   --radius: 18px;
   --shadow: 0 1px 2px rgba(14, 59, 67, .06), 0 6px 20px rgba(14, 59, 67, .07);
+  --rate-bg: #0E3B43;
+  --rate-bg-2: #165059;
+  --seg-on-bg: #0E3B43;
+  --seg-on-ink: #F7F2E8;
+  --result-ink: #0E3B43;
+  --chart-2: #165059;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --cream: #0A2227;
-    --paper: #10323A;
+:root[data-theme="dark"] {
+    --cream: #081D21;
+    --paper: #0F2E35;
     --ink: #EEF3F1;
     --muted: #9DB3B5;
-    --line: #1F4952;
+    --line: #1E4650;
     --up: #4CC38A;
     --down: #FF8A6E;
     --coral-ink: #FF8A6E;
+    --rate-bg: #14505A;
+    --rate-bg-2: #1B6470;
+    --seg-on-bg: #F7F2E8;
+    --seg-on-ink: #0E3B43;
+    --result-ink: #F7F2E8;
+    --chart-2: #7CC4CE;
     --shadow: none;
     color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+      --cream: #081D21;
+      --paper: #0F2E35;
+      --ink: #EEF3F1;
+      --muted: #9DB3B5;
+      --line: #1E4650;
+      --up: #4CC38A;
+      --down: #FF8A6E;
+      --coral-ink: #FF8A6E;
+      --rate-bg: #14505A;
+      --rate-bg-2: #1B6470;
+      --seg-on-bg: #F7F2E8;
+      --seg-on-ink: #0E3B43;
+      --result-ink: #F7F2E8;
+      --chart-2: #7CC4CE;
+      --shadow: none;
+      color-scheme: dark;
   }
 }
 * { box-sizing: border-box; }
@@ -47,6 +77,7 @@ button { cursor: pointer; }
 h2 { font-size: 1rem; margin: 0 0 .6rem; letter-spacing: -.01em; }
 
 /* ---------- barra superior ---------- */
+.topbar-actions { display: flex; gap: 8px; }
 .topbar {
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between;
@@ -56,7 +87,10 @@ h2 { font-size: 1rem; margin: 0 0 .6rem; letter-spacing: -.01em; }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand img { border-radius: 9px; }
 .brand h1 { font-size: 1.15rem; margin: 0; letter-spacing: -.02em; }
-.status { margin: 0; font-size: .78rem; opacity: .85; display: flex; align-items: center; gap: 6px; }
+.status { margin: 0; font-size: .78rem; opacity: .85; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.brand { min-width: 0; }
+.brand > div { min-width: 0; }
+#status-text { overflow: hidden; text-overflow: ellipsis; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: #7FD3A6; display: inline-block; }
 .status.stale .dot { background: #FFC15E; }
 .status.offline .dot { background: var(--coral); }
@@ -76,10 +110,10 @@ main { max-width: 520px; margin: 0 auto; padding: 14px 14px 8px; }
 /* ---------- tarjetas de tasa ---------- */
 .rates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .rate {
-  background: var(--petrol); color: #F7F2E8; border-radius: 16px; padding: 12px 10px;
+  background: var(--rate-bg); color: #F7F2E8; border-radius: 16px; padding: 12px 10px;
   border: 0; text-align: left; display: flex; flex-direction: column; gap: 2px; min-width: 0;
 }
-.rate.usdt { background: var(--petrol-2); }
+.rate.usdt { background: var(--rate-bg-2); }
 .rate .label { font-size: .72rem; opacity: .8; text-transform: uppercase; letter-spacing: .04em; }
 .rate .val { font-size: 1.12rem; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rate .chg { font-size: .74rem; font-weight: 600; }
@@ -94,7 +128,7 @@ main { max-width: 520px; margin: 0 auto; padding: 14px 14px 8px; }
 .field-label h2 { margin: 0; }
 .seg { display: inline-flex; background: var(--cream); border-radius: 12px; padding: 3px; gap: 2px; border: 1px solid var(--line); }
 .seg button { border: 0; background: transparent; padding: 6px 9px; border-radius: 9px; font-size: .8rem; font-weight: 600; color: var(--muted); }
-.seg button.on { background: var(--petrol); color: #F7F2E8; }
+.seg button.on { background: var(--seg-on-bg); color: var(--seg-on-ink); }
 .seg.wide { display: flex; width: 100%; }
 .seg.wide button { flex: 1; }
 .custom-rate label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); margin-bottom: 10px; }
@@ -118,8 +152,7 @@ html, body { overflow-x: hidden; }
 }
 .io-row:focus-within { outline: 2px solid var(--coral); outline-offset: 1px; }
 .result { background: color-mix(in srgb, var(--petrol) 8%, var(--paper)); }
-.big-output { color: var(--petrol); }
-@media (prefers-color-scheme: dark) { .big-output { color: #F7F2E8; } }
+.big-output { color: var(--result-ink); }
 .cur { width: auto; font-weight: 700; border-radius: 12px; padding: 10px 8px; background: var(--paper); flex: 0 0 auto; }
 .cur.small { padding: 6px 8px; font-size: .85rem; }
 .swap {
@@ -244,3 +277,18 @@ html, body { overflow-x: hidden; }
   .big-input, .big-output { font-size: 1.55rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- tema ---------- */
+.theme-seg { margin-top: 4px; }
+.icon-btn .sun { display: none; }
+:root[data-theme="dark"] .icon-btn .sun { display: block; }
+:root[data-theme="dark"] .icon-btn .moon { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .icon-btn .sun { display: block; }
+  :root:not([data-theme="light"]) .icon-btn .moon { display: none; }
+}
+body { transition: background-color .2s, color .2s; }
+.legal { text-align: center; font-size: .78rem; color: var(--muted); margin: 4px 0 8px; }
+.legal a { color: inherit; }
+.check { display: flex; gap: 10px; align-items: center; font-size: .9rem; margin-top: 12px; }
+.check input { width: 20px; height: 20px; accent-color: var(--coral); }

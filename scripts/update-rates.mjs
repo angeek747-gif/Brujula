@@ -252,7 +252,12 @@ async function main() {
     process.exitCode = 1;
   }
 
-  const latest = { updatedAt: new Date().toISOString(), rates };
+  // Si el BCV ya publicó la tasa de un día futuro, se anuncia aparte (la app y el aviso en Android la usan).
+  const lastU = history.usd_bcv[history.usd_bcv.length - 1];
+  const nextEur = lastU ? history.eur_bcv.find((p) => p[0] === lastU[0]) : null;
+  const bcvNext = lastU && lastU[0] > today ? { date: lastU[0], usd: lastU[1], eur: nextEur ? nextEur[1] : null } : null;
+
+  const latest = { updatedAt: new Date().toISOString(), rates, bcvNext };
   await writeFile(LATEST, JSON.stringify(latest, null, 2) + '\n');
   await writeFile(HISTORY, JSON.stringify(history) + '\n');
   console.log('OK', JSON.stringify(rates));

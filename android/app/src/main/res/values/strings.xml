@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_desc">Dólar BCV, Euro BCV y USDT P2P</string>
+    <string name="channel_alerts">Alertas de tasas</string>
+    <string name="channel_alerts_desc">Avisos cuando una tasa cruza tu umbral o el BCV publica la tasa nueva</string>
 </resources>

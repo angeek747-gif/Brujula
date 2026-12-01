@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Brujula" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#0E3B43</item>
+        <item name="android:navigationBarColor">#0F2E35</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorPrimary">#0E3B43</item>
+        <item name="android:colorAccent">#FF6B4A</item>
+    </style>
+</resources>

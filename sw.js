@@ -1,8 +1,8 @@
 // Brújula: funcionamiento sin conexión y alertas en segundo plano.
-const VERSION = 'brujula-v5';
+const VERSION = 'brujula-v7';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'lib.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'privacy.html',
 ];
 const DATA = ['data/latest.json', 'data/history.json'];
 
