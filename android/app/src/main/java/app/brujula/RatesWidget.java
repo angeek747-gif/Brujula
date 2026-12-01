@@ -52,9 +52,31 @@ public class RatesWidget extends AppWidgetProvider {
                 app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("json", json).apply();
             } catch (Exception ignored) { }
             if (json == null) json = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("json", null);
+            json = withLiveUsdt(json);
             render(app, json, null);
             pending.finish();
         }).start();
+    }
+
+    /** Reemplaza el USDT del robot por el de Binance en vivo, si se puede. */
+    private static String withLiveUsdt(String json) {
+        if (json == null) return null;
+        try {
+            double buy = BinanceP2P.median("BUY");
+            double sell = BinanceP2P.median("SELL");
+            JSONObject root = new JSONObject(json);
+            JSONObject u = root.getJSONObject("rates").getJSONObject("usdt");
+            double avg = (buy + sell) / 2;
+            double ref = u.optDouble("value", 0);
+            if (ref > 0 && (avg / ref < 0.7 || avg / ref > 1.3)) return json;
+            u.put("value", avg).put("buy", buy).put("sell", sell);
+            SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+            iso.setTimeZone(TimeZone.getTimeZone("UTC"));
+            root.put("updatedAt", iso.format(new Date()));
+            return root.toString();
+        } catch (Exception e) {
+            return json;
+        }
     }
 
     private static String download(String url) throws Exception {

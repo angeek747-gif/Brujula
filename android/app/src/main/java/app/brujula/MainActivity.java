@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUserAgentString(s.getUserAgentString() + " BrujulaApp/1");
 
-        web.addJavascriptInterface(new Bridge(this), "BrujulaAndroid");
+        web.addJavascriptInterface(new Bridge(this, web), "BrujulaAndroid");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -66,7 +66,25 @@ public class MainActivity extends Activity {
     /** Funciones que la web puede usar dentro de la app. */
     static final class Bridge {
         private final Context ctx;
-        Bridge(Context ctx) { this.ctx = ctx.getApplicationContext(); }
+        private final WebView web;
+        Bridge(Context ctx, WebView web) { this.ctx = ctx.getApplicationContext(); this.web = web; }
+
+        /** Pide el USDT en vivo a Binance P2P desde el teléfono y lo devuelve a la página. */
+        @JavascriptInterface
+        public void fetchLive() {
+            new Thread(() -> {
+                String result;
+                try {
+                    double buy = BinanceP2P.median("BUY");
+                    double sell = BinanceP2P.median("SELL");
+                    result = "{\"ok\":true,\"buy\":" + buy + ",\"sell\":" + sell + "}";
+                } catch (Exception e) {
+                    result = "{\"ok\":false}";
+                }
+                final String js = "window.__brujulaLive && window.__brujulaLive(" + result + ")";
+                web.post(() -> web.evaluateJavascript(js, null));
+            }).start();
+        }
 
         @JavascriptInterface
         public void copy(String text) {

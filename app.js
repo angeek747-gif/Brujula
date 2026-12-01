@@ -46,7 +46,7 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => t.classList.remove('show'), 1800);
+  toastTimer = window.setTimeout(() => t.classList.remove('show'), 2800);
 }
 async function copy(text, msg = 'Copiado') {
   // @ts-ignore: puente que existe solo dentro de la app de Android
@@ -99,25 +99,76 @@ async function getJson(url) {
   if (!res.ok) throw new Error(String(res.status));
   return res.json();
 }
+/**
+ * USDT en vivo desde Binance P2P. Solo dentro de la app de Android: el navegador no deja
+ * pedirle datos a Binance directamente, pero la app sí puede hacerlo desde el teléfono.
+ * @returns {Promise<{ buy: number, sell: number } | null>}
+ */
+function liveUsdt() {
+  // @ts-ignore: puente de la app de Android
+  const android = window.BrujulaAndroid;
+  if (!android || typeof android.fetchLive !== 'function') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), 15000);
+    // @ts-ignore
+    window.__brujulaLive = (/** @type {any} */ r) => {
+      clearTimeout(timer);
+      resolve(r && r.ok && r.buy > 0 && r.sell > 0 ? { buy: r.buy, sell: r.sell } : null);
+    };
+    try { android.fetchLive(); } catch { clearTimeout(timer); resolve(null); }
+  });
+}
+
+/** Mete el USDT en vivo en los datos si es razonable comparado con el del robot. */
+function applyLive(/** @type {{buy:number,sell:number}} */ live) {
+  const r = S.data.latest?.rates;
+  if (!r) return false;
+  const value = (live.buy + live.sell) / 2;
+  const ref = Number(r.usdt?.value);
+  if (ref > 0 && (value / ref < 0.7 || value / ref > 1.3)) return false;
+  r.usdt = { value, buy: live.buy, sell: live.sell, source: 'Binance P2P (en vivo)', at: new Date().toISOString() };
+  return true;
+}
+
+/** Fecha de la cifra más reciente que tenemos (robot o en vivo). */
+function freshest() {
+  const l = S.data.latest;
+  if (!l) return null;
+  const at = l.rates?.usdt?.at;
+  return at && at > l.updatedAt ? at : l.updatedAt;
+}
+
 let loading = false;
 async function loadData(manual = false) {
   if (loading) return;
   loading = true;
   $('#refresh').classList.add('spin');
+  const prevUsdt = S.data.latest?.rates?.usdt;
+  const livePromise = liveUsdt();
+  let gotLive = false;
   try {
     const [latest, history] = await Promise.all([getJson('data/latest.json'), getJson('data/history.json')]);
     S.data = { latest, history: { usd_bcv: [], eur_bcv: [], usdt: [], ...history }, fetchedAt: new Date().toISOString() };
+    // No perder un USDT en vivo más nuevo que el del robot.
+    if (prevUsdt?.at && latest.rates?.usdt?.at && prevUsdt.at > latest.rates.usdt.at && /en vivo/.test(prevUsdt.source || '')) {
+      latest.rates.usdt = prevUsdt;
+    }
     online = navigator.onLine !== false;
-    save();
-    if (manual) toast(online ? 'Tasas al día' : 'Sin conexión: uso las últimas tasas guardadas');
   } catch {
     online = false;
-    if (manual) toast('Sin conexión: uso las últimas tasas guardadas');
-  } finally {
-    loading = false;
-    $('#refresh').classList.remove('spin');
-    renderAll();
-    checkAlerts();
+  }
+  const live = await livePromise;
+  if (live && applyLive(live)) { gotLive = true; online = true; }
+  save();
+  loading = false;
+  $('#refresh').classList.remove('spin');
+  renderAll();
+  checkAlerts();
+  if (manual) {
+    const f = freshest();
+    if (!online) toast('Sin conexión: uso las últimas tasas guardadas');
+    else if (gotLive) toast(`USDT en vivo: ${fmt(Number(S.data.latest?.rates?.usdt?.value))} Bs`);
+    else toast(f ? `Tasas del robot de las ${new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', hour: 'numeric', minute: '2-digit' }).format(new Date(f))} (se renuevan cada 15 min)` : 'Tasas al día');
   }
 }
 
@@ -135,7 +186,7 @@ function timeStr(iso) {
 }
 function renderStatus() {
   const el = $('#status');
-  const up = S.data.latest?.updatedAt;
+  const up = freshest();
   el.classList.remove('stale', 'offline');
   if (!up) { $('#status-text').textContent = online ? 'Cargando tasas…' : 'Sin conexión y sin tasas guardadas'; return; }
   const old = Date.now() - new Date(up).getTime() > 3 * 3600e3;
