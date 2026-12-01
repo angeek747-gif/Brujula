@@ -2,6 +2,7 @@
 
 /** @typedef {'VES'|'USD'|'EUR'|'USDT'} Cur */
 /** @typedef {'bcv'|'usdt'|'avg'|'custom'} UsdMode */
+/** @typedef {'avg'|'buy'|'sell'} UsdtSide */
 /** @typedef {[string, number]} Point */
 /** @typedef {{ value: number, date?: string, source?: string, buy?: number|null, sell?: number|null, at?: string }} Rate */
 /** @typedef {{ usd_bcv?: Rate, eur_bcv?: Rate, usdt?: Rate }} Rates */
@@ -193,4 +194,15 @@ export function differential(i, r) {
   const savings = Math.abs(diff);
   const savingsPct = (savings / Math.max(payBs.usdtCost, payUsd.usdtCost)) * 100;
   return { rate, payBs, payUsd, best, savings, savingsPct };
+}
+
+/**
+ * Tasa USDT según el lado elegido: compra (lo que pagas al comprar USDT), venta (lo que te dan al venderlo) o promedio.
+ * @param {Rate|undefined} r @param {UsdtSide} side
+ */
+export function usdtFor(r, side) {
+  if (!r) return NaN;
+  if (side === 'buy' && Number(r.buy) > 0) return Number(r.buy);
+  if (side === 'sell' && Number(r.sell) > 0) return Number(r.sell);
+  return r.value;
 }

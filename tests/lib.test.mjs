@@ -82,3 +82,13 @@ test('officialNow detecta la próxima tasa en el historial', () => {
   assert.equal(r.current?.value, 920);
   assert.equal(r.next?.value, 930);
 });
+
+test('usdtFor elige compra, venta o promedio', async () => {
+  const { usdtFor } = await import('../lib.js');
+  const r = { value: 100, buy: 101, sell: 99 };
+  assert.equal(usdtFor(r, 'buy'), 101);
+  assert.equal(usdtFor(r, 'sell'), 99);
+  assert.equal(usdtFor(r, 'avg'), 100);
+  assert.equal(usdtFor({ value: 100, buy: null, sell: null }, 'buy'), 100);
+  assert.ok(Number.isNaN(usdtFor(undefined, 'avg')));
+});

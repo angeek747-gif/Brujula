@@ -204,23 +204,23 @@ async function readJson(file, fallback) {
   try { return JSON.parse(await readFile(file, 'utf8')); } catch { return fallback; }
 }
 
-/** Rellena el historial la primera vez (desde 2023 con DolarApi). @param {History} h */
-async function backfill(h) {
-  if (h.usd_bcv.length < 30 || h.usdt.length < 30) {
-    try {
-      const list = JSON.parse(await request('https://ve.dolarapi.com/v1/historicos/dolares', { timeout: 40000 }));
-      if (h.usd_bcv.length < 30) h.usd_bcv = mergeSeries(historyFromDolarApi(list, 'oficial'), h.usd_bcv);
-      if (h.usdt.length < 30) h.usdt = mergeSeries(historyFromDolarApi(list, 'paralelo'), h.usdt);
-      console.log('Historial de dólar rellenado');
-    } catch (e) { console.warn('Historial dólar no disponible:', e.message); }
-  }
-  if (h.eur_bcv.length < 30) {
-    try {
-      const list = JSON.parse(await request('https://ve.dolarapi.com/v1/historicos/euros', { timeout: 40000 }));
-      h.eur_bcv = mergeSeries(historyFromDolarApi(list, 'oficial'), h.eur_bcv);
-      console.log('Historial de euro rellenado');
-    } catch (e) { console.warn('Historial euro no disponible:', e.message); }
-  }
+/**
+ * Rellena el historial la primera vez (desde 2023) y, en cada corrida, trae los últimos días
+ * oficiales: así aparece la tasa del día siguiente en cuanto el BCV la publica.
+ * @param {History} h
+ */
+async function syncHistory(h) {
+  try {
+    const list = JSON.parse(await request('https://ve.dolarapi.com/v1/historicos/dolares', { timeout: 40000 }));
+    const off = historyFromDolarApi(list, 'oficial');
+    h.usd_bcv = mergeSeries(h.usd_bcv, h.usd_bcv.length < 30 ? off : off.slice(-15));
+    if (h.usdt.length < 30) h.usdt = mergeSeries(historyFromDolarApi(list, 'paralelo'), h.usdt);
+  } catch (e) { console.warn('Historial dólar no disponible:', e.message); }
+  try {
+    const list = JSON.parse(await request('https://ve.dolarapi.com/v1/historicos/euros', { timeout: 40000 }));
+    const off = historyFromDolarApi(list, 'oficial');
+    h.eur_bcv = mergeSeries(h.eur_bcv, h.eur_bcv.length < 30 ? off : off.slice(-15));
+  } catch (e) { console.warn('Historial euro no disponible:', e.message); }
 }
 
 async function main() {
@@ -229,7 +229,7 @@ async function main() {
   /** @type {History} */
   const history = { usd_bcv: [], eur_bcv: [], usdt: [], ...(await readJson(HISTORY, {})) };
 
-  await backfill(history);
+  await syncHistory(history);
 
   const [official, usdt] = await Promise.all([getOfficial(), getUsdt()]);
   const rates = { ...prev.rates };

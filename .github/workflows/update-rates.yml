@@ -21,15 +21,37 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    env:
+      HAS_BOT: ${{ secrets.TELEGRAM_BOT_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Probar el robot
-        run: node --test scripts/update-rates.test.mjs tests/lib.test.mjs
+        run: node --test scripts/update-rates.test.mjs scripts/telegram-bot.test.mjs tests/lib.test.mjs
       - name: Obtener tasas
         run: node scripts/update-rates.mjs
+      - name: Recuperar estado del bot
+        if: env.HAS_BOT == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .bot-state
+          key: bot-state-${{ github.run_id }}
+          restore-keys: bot-state-
+      - name: Bot de Telegram
+        if: env.HAS_BOT == 'true'
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/telegram-bot.mjs
+      - name: Guardar estado del bot
+        if: env.HAS_BOT == 'true' && hashFiles('.bot-state/state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .bot-state
+          key: bot-state-${{ github.run_id }}
       - name: Guardar si cambiaron
         run: |
           git config user.name "brujula-bot"

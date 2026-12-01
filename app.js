@@ -1,7 +1,7 @@
 // Brújula — interfaz. La lógica de cálculo vive en lib.js.
 import {
   CURRENCIES, SERIES_LABEL, parseAmount, fmt, fmtPlain, fmtPct, fmtMoney, caracasToday, shortDate,
-  officialNow, previousValue, pctChange, rateTable, convert, lastDays, weekAgo, gapSeries, dueAlerts, differential,
+  officialNow, previousValue, usdtFor, pctChange, rateTable, convert, lastDays, weekAgo, gapSeries, dueAlerts, differential,
 } from './lib.js';
 
 /** @typedef {import('./lib.js').Cur} Cur */
@@ -16,6 +16,7 @@ const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.quer
 // ---------- estado guardado en el teléfono ----------
 const defaults = {
   usdMode: /** @type {import('./lib.js').UsdMode} */ ('bcv'),
+  usdtSide: /** @type {import('./lib.js').UsdtSide} */ ('avg'),
   custom: '',
   from: /** @type {Cur} */ ('USD'),
   to: /** @type {Cur} */ ('VES'),
@@ -80,7 +81,9 @@ function current() {
     usdNext: usd.next,
     eur: eur.current?.value ?? NaN,
     eurNext: eur.next,
-    usdt: r.usdt?.value ?? NaN,
+    usdt: usdtFor(r.usdt, S.usdtSide),
+    usdtAvg: r.usdt?.value ?? NaN,
+    hasSides: Number(r.usdt?.buy) > 0 && Number(r.usdt?.sell) > 0,
     usdtRate: r.usdt,
   };
 }
@@ -152,7 +155,7 @@ function renderRates() {
   const cards = [
     { k: 'usd_bcv', cls: '', label: 'Dólar BCV', v: c.usd, chg: c.usdDate ? pctChange(c.usd, previousValue(h.usd_bcv, c.usdDate)) : NaN, when: c.usdDate ? `Vigente ${shortDate(c.usdDate)}` : '' },
     { k: 'eur_bcv', cls: '', label: 'Euro BCV', v: c.eur, chg: c.usdDate ? pctChange(c.eur, previousValue(h.eur_bcv, c.usdDate)) : NaN, when: c.usdDate ? `Vigente ${shortDate(c.usdDate)}` : '' },
-    { k: 'usdt', cls: 'usdt', label: 'USDT P2P', v: c.usdt, chg: pctChange(c.usdt, previousValue(h.usdt, c.today)), when: c.usdtRate?.at ? `A las ${new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', hour: 'numeric', minute: '2-digit' }).format(new Date(c.usdtRate.at))}` : '' },
+    { k: 'usdt', cls: 'usdt', label: 'USDT P2P', v: c.usdtAvg, chg: pctChange(c.usdtAvg, previousValue(h.usdt, c.today)), when: c.hasSides ? `C ${fmt(Number(c.usdtRate?.buy))} · V ${fmt(Number(c.usdtRate?.sell))}` : c.usdtRate?.at ? `A las ${new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', hour: 'numeric', minute: '2-digit' }).format(new Date(c.usdtRate.at))}` : '' },
   ];
   $('#rate-cards').innerHTML = cards.map((x) => `
     <button class="rate ${x.cls}" data-series="${x.k}" aria-label="${x.label}: ${fmt(x.v)} bolívares">
@@ -180,6 +183,9 @@ function calcResult() {
 function renderCalc() {
   document.querySelectorAll('#usd-mode button').forEach((b) => b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.mode === S.usdMode));
   $('#custom-rate-wrap').hidden = S.usdMode !== 'custom';
+  const cc = current();
+  $('#usdt-side-wrap').hidden = !cc.hasSides;
+  document.querySelectorAll('#usdt-side button').forEach((b) => b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.side === S.usdtSide));
   const { amt, res } = calcResult();
   $('#result').textContent = Number.isFinite(res) ? fmt(res) : '0,00';
   const t = table();
@@ -200,7 +206,7 @@ function summaryText() {
   lines.push(`${fmtMoney(amt, S.from)} equivalen a:`);
   for (const cur of CURS) if (cur !== S.from) lines.push(`• ${fmtMoney(convert(amt, S.from, cur, t), cur)}`);
   const rateLine = S.usdMode === 'custom' ? `Tasa propia ${fmt(t.USD, 2)} Bs/$` : `Dólar ${usdModeLabel()} ${fmt(t.USD, 4)} Bs`;
-  lines.push(`${rateLine} · Euro BCV ${fmt(c.eur, 4)} · USDT ${fmt(c.usdt, 2)}`);
+  lines.push(`${rateLine} · Euro BCV ${fmt(c.eur, 4)} · USDT${S.usdtSide === 'avg' ? '' : S.usdtSide === 'buy' ? ' compra' : ' venta'} ${fmt(c.usdt, 2)}`);
   return lines.join('\n');
 }
 let recentTimer = 0;
@@ -274,7 +280,7 @@ function renderHist() {
   document.querySelectorAll('#series-seg button').forEach((b) => b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.series === S.series));
   document.querySelectorAll('#range-seg button').forEach((b) => b.classList.toggle('on', Number(/** @type {HTMLElement} */ (b).dataset.range) === S.range));
   const series = h[S.series] || [];
-  const nowVal = S.series === 'usd_bcv' ? c.usd : S.series === 'eur_bcv' ? c.eur : c.usdt;
+  const nowVal = S.series === 'usd_bcv' ? c.usd : S.series === 'eur_bcv' ? c.eur : c.usdtAvg;
   const refDate = S.series === 'usdt' ? c.today : (c.usdDate || c.today);
   const pts = lastDays(series.filter((p) => p[0] <= c.today), S.range, c.today);
   $('#hist-label').textContent = SERIES_LABEL[S.series];
@@ -294,8 +300,8 @@ function renderHist() {
   ].map(([k, v, cl]) => `<div class="stat"><div class="k">${k}</div><div class="v ${cl}">${v}</div></div>`).join('');
 
   // brecha
-  const gapNow = pctChange(c.usdt, c.usd);
-  $('#gap').innerHTML = `<span class="pct">${fmtPct(gapNow)}</span><span class="muted">${fmt(c.usdt - c.usd)} Bs más por cada dólar en USDT</span>`;
+  const gapNow = pctChange(c.usdtAvg, c.usd);
+  $('#gap').innerHTML = `<span class="pct">${fmtPct(gapNow)}</span><span class="muted">${fmt(c.usdtAvg - c.usd)} Bs más por cada dólar en USDT</span>`;
   const gpts = lastDays(gapSeries(h.usd_bcv, h.usdt).filter((p) => p[0] <= c.today), S.range, c.today);
   drawChart($('#gap-chart'), gpts, { fmtY: (v) => fmtPct(v, 1), color: 'var(--petrol-2)' });
 
@@ -356,7 +362,7 @@ function renderDiff() {
     <div class="opt ${r.best === 'usd' ? 'best' : ''}"><div><div class="t">Pagar en $ / USDT</div><div class="d">${fmt(r.payUsd.usd)} $ con comisión</div></div><div class="c">${fmt(r.payUsd.usdtCost)} USDT</div></div>
     <p class="verdict">${r.best === 'equal' ? 'Da lo mismo cómo pagues.'
       : `Te conviene pagar en ${r.best === 'bs' ? 'bolívares' : 'dólares/USDT'}: ahorras ${fmt(r.savings)} USDT (${fmt(r.savingsPct, 1)} %).`}</p>
-    <p class="muted small">Calculado con USDT a ${fmt(c.usdt)} Bs: lo que te cuesta conseguir los bolívares.</p>`;
+    <p class="muted small">Calculado con USDT ${({ avg: 'promedio', buy: 'compra', sell: 'venta' })[S.usdtSide]} a ${fmt(c.usdt)} Bs: lo que te cuesta conseguir los bolívares.</p>`;
 }
 
 function renderAlerts() {
@@ -420,12 +426,12 @@ async function pullFiredFromWorker() {
 }
 async function checkAlerts() {
   const c = current();
-  const due = dueAlerts(S.alerts, { usd_bcv: c.usd, eur_bcv: c.eur, usdt: c.usdt });
+  const due = dueAlerts(S.alerts, { usd_bcv: c.usd, eur_bcv: c.eur, usdt: c.usdtAvg });
   if (!due.length) return;
   const now = new Date().toISOString();
   const msgs = due.map((a) => {
     a.fired = now;
-    const v = a.series === 'usd_bcv' ? c.usd : a.series === 'eur_bcv' ? c.eur : c.usdt;
+    const v = a.series === 'usd_bcv' ? c.usd : a.series === 'eur_bcv' ? c.eur : c.usdtAvg;
     return `${SERIES_LABEL[a.series]} ${a.dir === 'above' ? 'subió' : 'bajó'} a ${fmt(v)} Bs (tu alerta: ${fmt(a.value)})`;
   });
   save();
@@ -519,6 +525,12 @@ function bind() {
     S.usdMode = /** @type {any} */ (b.dataset.mode);
     save(); renderCalc(); renderList();
     if (S.usdMode === 'custom') custom.focus();
+  });
+  $('#usdt-side').addEventListener('click', (e) => {
+    const b = /** @type {HTMLElement} */ (e.target).closest('button');
+    if (!b) return;
+    S.usdtSide = /** @type {any} */ (b.dataset.side);
+    save(); renderCalc(); renderList(); renderDiff();
   });
   $('#next-rate').addEventListener('click', (e) => {
     if (/** @type {HTMLElement} */ (e.target).id !== 'use-next') return;

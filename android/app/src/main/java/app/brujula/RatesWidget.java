@@ -1,0 +1,124 @@
+package app.brujula;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.widget.RemoteViews;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.text.NumberFormat;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
+
+/** Widget de pantalla de inicio: dólar BCV, euro BCV y USDT P2P, con la hora de actualización. */
+public class RatesWidget extends AppWidgetProvider {
+    static final String ACTION_REFRESH = "app.brujula.WIDGET_REFRESH";
+    private static final String DATA_URL = "https://angeek747-gif.github.io/Brujula/data/latest.json";
+    private static final String PREFS = "brujula_widget";
+
+    @Override
+    public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+        refresh(context);
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        if (ACTION_REFRESH.equals(intent.getAction())) {
+            render(context, null, "Actualizando…");
+            refresh(context);
+        }
+    }
+
+    /** Descarga las tasas en segundo plano; si falla, muestra las últimas guardadas. */
+    private void refresh(Context context) {
+        final PendingResult pending = goAsync();
+        final Context app = context.getApplicationContext();
+        new Thread(() -> {
+            String json = null;
+            try {
+                json = download(DATA_URL + "?t=" + System.currentTimeMillis());
+                app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("json", json).apply();
+            } catch (Exception ignored) { }
+            if (json == null) json = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("json", null);
+            render(app, json, null);
+            pending.finish();
+        }).start();
+    }
+
+    private static String download(String url) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(10000);
+        c.setUseCaches(false);
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = r.readLine()) != null) sb.append(line);
+            return sb.toString();
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    static void render(Context context, String json, String status) {
+        RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_rates);
+        NumberFormat nf = NumberFormat.getNumberInstance(new Locale("es", "VE"));
+        nf.setMinimumFractionDigits(2);
+        nf.setMaximumFractionDigits(2);
+
+        if (json == null) json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("json", null);
+        if (json != null) {
+            try {
+                JSONObject rates = new JSONObject(json).getJSONObject("rates");
+                double usd = rates.getJSONObject("usd_bcv").getDouble("value");
+                double eur = rates.getJSONObject("eur_bcv").getDouble("value");
+                JSONObject u = rates.getJSONObject("usdt");
+                double usdt = u.getDouble("value");
+                v.setTextViewText(R.id.w_usd, nf.format(usd));
+                v.setTextViewText(R.id.w_eur, nf.format(eur));
+                v.setTextViewText(R.id.w_usdt, nf.format(usdt));
+                String gap = "Brecha " + nf.format((usdt - usd) / usd * 100) + " %";
+                if (u.optDouble("buy", 0) > 0 && u.optDouble("sell", 0) > 0) {
+                    gap += "  ·  USDT C " + nf.format(u.getDouble("buy")) + " / V " + nf.format(u.getDouble("sell"));
+                }
+                v.setTextViewText(R.id.w_gap, gap);
+                if (status == null) status = "Act. " + timeOf(new JSONObject(json).optString("updatedAt", ""));
+            } catch (Exception ignored) { }
+        }
+        v.setTextViewText(R.id.w_time, status != null ? status : "Sin datos");
+
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        Intent open = new Intent(context, MainActivity.class);
+        v.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 0, open, flags));
+        Intent ref = new Intent(context, RatesWidget.class).setAction(ACTION_REFRESH);
+        v.setOnClickPendingIntent(R.id.w_refresh, PendingIntent.getBroadcast(context, 1, ref, flags));
+
+        AppWidgetManager m = AppWidgetManager.getInstance(context);
+        m.updateAppWidget(new ComponentName(context, RatesWidget.class), v);
+    }
+
+    private static String timeOf(String iso) {
+        try {
+            SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+            in.setTimeZone(TimeZone.getTimeZone("UTC"));
+            Date d = in.parse(iso.substring(0, 19));
+            SimpleDateFormat out = new SimpleDateFormat("d/M h:mm a", new Locale("es", "VE"));
+            out.setTimeZone(TimeZone.getTimeZone("America/Caracas"));
+            return out.format(d);
+        } catch (Exception e) {
+            return "—";
+        }
+    }
+}
