@@ -29,7 +29,19 @@ public class RatesWidget extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
-        refresh(context);
+        render(context, null, null);              // muestra al instante lo último guardado
+        WidgetJobService.schedulePeriodic(context);
+        WidgetJobService.refreshNow(context);
+    }
+
+    @Override
+    public void onEnabled(Context context) {
+        WidgetJobService.schedulePeriodic(context);
+    }
+
+    @Override
+    public void onDisabled(Context context) {
+        WidgetJobService.cancelAll(context);
     }
 
     @Override
@@ -37,25 +49,39 @@ public class RatesWidget extends AppWidgetProvider {
         super.onReceive(context, intent);
         if (ACTION_REFRESH.equals(intent.getAction())) {
             render(context, null, "Actualizando…");
-            refresh(context);
+            WidgetJobService.refreshNow(context);
         }
     }
 
-    /** Descarga las tasas en segundo plano; si falla, muestra las últimas guardadas. */
-    private void refresh(Context context) {
-        final PendingResult pending = goAsync();
+    /**
+     * Descarga las tasas y redibuja el widget. Se llama desde WidgetJobService (hilo de fondo).
+     * Devuelve false si no se pudo bajar nada nuevo (se muestran las últimas guardadas).
+     */
+    static boolean fetchAndRender(Context context) {
         final Context app = context.getApplicationContext();
-        new Thread(() -> {
-            String json = null;
-            try {
-                json = download(DATA_URL + "?t=" + System.currentTimeMillis());
-                app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("json", json).apply();
-            } catch (Exception ignored) { }
-            if (json == null) json = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("json", null);
-            json = withLiveUsdt(json);
-            render(app, json, null);
-            pending.finish();
-        }).start();
+        SharedPreferences sp = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String json = null;
+        try {
+            json = download(DATA_URL + "?t=" + System.currentTimeMillis());
+            new JSONObject(json); // valida que sea JSON antes de guardarlo
+            sp.edit().putString("json", json).apply();
+        } catch (Exception e) {
+            json = null;
+        }
+        boolean fresh = json != null;
+        if (json == null) json = sp.getString("json", null);
+        String merged = withLiveUsdt(json);
+        boolean live = merged != null && !merged.equals(json);
+        if (live) sp.edit().putString("json", merged).apply();
+        String status = null;
+        if (!fresh && !live) status = timeOfJson(merged) + " · sin conexión";
+        render(app, merged, status);
+        return fresh || live;
+    }
+
+    private static String timeOfJson(String json) {
+        try { return timeOf(new JSONObject(json).optString("updatedAt", "")); }
+        catch (Exception e) { return "Sin datos"; }
     }
 
     /** Reemplaza el USDT del robot por el de Binance en vivo, si se puede. */

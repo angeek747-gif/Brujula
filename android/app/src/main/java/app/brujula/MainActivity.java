@@ -96,6 +96,14 @@ public class MainActivity extends Activity {
         else web.loadUrl(HOME);
 
         AlertJobService.reschedule(this);
+        WidgetJobService.schedulePeriodic(this);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Al salir de la app, el widget se pone al día con las mismas tasas que acabas de ver.
+        if (WidgetJobService.hasWidgets(this)) WidgetJobService.refreshNow(this);
     }
 
     private void handleBack() {
