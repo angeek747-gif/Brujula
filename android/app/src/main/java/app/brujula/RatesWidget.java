@@ -31,7 +31,7 @@ public class RatesWidget extends AppWidgetProvider {
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         render(context, null, null);              // muestra al instante lo último guardado
         WidgetJobService.schedulePeriodic(context);
-        WidgetJobService.refreshNow(context);
+        refreshDirect(context, goAsync());        // descarga ya, sin esperar al JobScheduler
     }
 
     @Override
@@ -49,8 +49,27 @@ public class RatesWidget extends AppWidgetProvider {
         super.onReceive(context, intent);
         if (ACTION_REFRESH.equals(intent.getAction())) {
             render(context, null, "Actualizando…");
-            WidgetJobService.refreshNow(context);
+            WidgetJobService.schedulePeriodic(context);
+            refreshDirect(context, goAsync());
         }
+    }
+
+    /**
+     * Descarga en un hilo propio mientras el receptor sigue vivo (goAsync).
+     * No depende del JobScheduler, que muchos teléfonos retrasan o bloquean con el ahorro de batería.
+     * Si no se pudo descargar, deja un job de respaldo que reintenta cuando haya internet.
+     */
+    static void refreshDirect(Context context, PendingResult pending) {
+        final Context app = context.getApplicationContext();
+        new Thread(() -> {
+            boolean ok = false;
+            try { ok = fetchAndRender(app); }
+            catch (Exception ignored) { }
+            finally {
+                if (!ok) WidgetJobService.refreshNow(app);
+                if (pending != null) pending.finish();
+            }
+        }).start();
     }
 
     /**
@@ -70,6 +89,7 @@ public class RatesWidget extends AppWidgetProvider {
         }
         boolean fresh = json != null;
         if (json == null) json = sp.getString("json", null);
+        if (fresh) render(app, json, null);      // pinta ya lo de GitHub; Binance puede tardar
         String merged = withLiveUsdt(json);
         boolean live = merged != null && !merged.equals(json);
         if (live) sp.edit().putString("json", merged).apply();
@@ -107,8 +127,8 @@ public class RatesWidget extends AppWidgetProvider {
 
     private static String download(String url) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(10000);
-        c.setReadTimeout(10000);
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(8000);
         c.setUseCaches(false);
         try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) {
             StringBuilder sb = new StringBuilder();

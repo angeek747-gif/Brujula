@@ -25,8 +25,8 @@ final class BinanceP2P {
                 + "\",\"page\":1,\"rows\":15,\"payTypes\":[],\"publisherType\":\"merchant\",\"countries\":[]}";
         HttpURLConnection c = (HttpURLConnection) new URL(URL_SEARCH).openConnection();
         c.setRequestMethod("POST");
-        c.setConnectTimeout(10000);
-        c.setReadTimeout(10000);
+        c.setConnectTimeout(6000);
+        c.setReadTimeout(6000);
         c.setDoOutput(true);
         c.setRequestProperty("Content-Type", "application/json");
         c.setRequestProperty("User-Agent", "Mozilla/5.0 BrujulaApp");

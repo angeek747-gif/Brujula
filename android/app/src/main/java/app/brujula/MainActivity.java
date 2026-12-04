@@ -103,7 +103,8 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         // Al salir de la app, el widget se pone al día con las mismas tasas que acabas de ver.
-        if (WidgetJobService.hasWidgets(this)) WidgetJobService.refreshNow(this);
+        // La app sigue viva unos segundos, así que descargamos directo en vez de esperar un job.
+        if (WidgetJobService.hasWidgets(this)) RatesWidget.refreshDirect(this, null);
     }
 
     private void handleBack() {
