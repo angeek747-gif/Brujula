@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T16:01:12.073Z",
+  "updatedAt": "2026-12-09T16:16:15.280Z",
   "rates": {
     "usd_bcv": {
       "value": 937.3539,
@@ -12,17 +12,17 @@
       "source": "BCV (vía DolarApi)"
     },
     "usdt": {
-      "value": 1098.3225,
-      "buy": 1098.645,
+      "value": 1098.3495,
+      "buy": 1098.699,
       "sell": 1098,
       "source": "Binance P2P",
-      "at": "2026-12-09T16:01:11.063Z"
+      "at": "2026-12-09T16:16:13.467Z"
     }
   },
   "bcvNext": null,
   "changes": {
     "usd_bcv": 0.04,
     "eur_bcv": -0.01,
-    "usdt": -0.17
+    "usdt": -0.16
   }
 }
