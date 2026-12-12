@@ -10,7 +10,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
-/** Notificaciones de Brújula (alertas de tasas y nueva tasa BCV). */
+/** Notificaciones de ¿Cuánto es? (alertas de tasas y nueva tasa BCV). */
 final class Notifier {
     static final String CHANNEL = "alertas";
 

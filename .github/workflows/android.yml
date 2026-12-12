@@ -71,9 +71,9 @@ jobs:
       - name: Preparar archivos
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk out/Brujula.apk
+          cp android/app/build/outputs/apk/release/app-release.apk out/CuantoEs.apk
           if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
-            cp android/app/build/outputs/bundle/release/app-release.aab out/Brujula.aab
+            cp android/app/build/outputs/bundle/release/app-release.aab out/CuantoEs.aab
           fi
           ls -la out
 
@@ -81,11 +81,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-v1.1.${{ github.run_number }}
-          name: Brújula para Android 1.1.${{ github.run_number }}
+          name: ¿Cuánto es? para Android 1.1.${{ github.run_number }}
           body: |
-            **Brujula.apk**: para instalar directo en el teléfono (Android 7 o superior).
-            ${{ env.HAS_KEY == 'true' && '**Brujula.aab**: para subir a Google Play Console (firmado con la llave fija de subida).' || 'Firmada con llave temporal: aún falta el secreto BRUJULA_KEY_PASS para la firma fija y el AAB de Play.' }}
+            **CuantoEs.apk**: para instalar directo en el teléfono (Android 7 o superior).
+            ${{ env.HAS_KEY == 'true' && '**CuantoEs.aab**: para subir a Google Play Console (firmado con la llave fija de subida).' || 'Firmada con llave temporal: aún falta el secreto BRUJULA_KEY_PASS para la firma fija y el AAB de Play.' }}
 
-            Enlace fijo a la última APK: https://github.com/angeek747-gif/Brujula/releases/latest/download/Brujula.apk
+            Enlace fijo a la última APK: https://github.com/angeek747-gif/Brujula/releases/latest/download/CuantoEs.apk
           files: out/*
           make_latest: true

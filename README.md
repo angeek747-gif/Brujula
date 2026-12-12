@@ -1,4 +1,4 @@
-# Brújula 🧭
+# ¿Cuánto es? 💱
 
 Tasas de cambio de Venezuela al momento (Dólar BCV, Euro BCV y USDT P2P) con calculadora
 multimoneda (Bs, $, €, USDT). Es una app web instalable en el teléfono (PWA) que funciona sin conexión.

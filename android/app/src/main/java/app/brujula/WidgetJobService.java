@@ -21,7 +21,7 @@ public class WidgetJobService extends JobService {
     private static final int JOB_PERIODIC = 4712;
     private static final int JOB_NOW = 4713;
 
-    /** ¿Hay al menos un widget de Brújula (tasas o calculadora) en la pantalla de inicio? */
+    /** ¿Hay al menos un widget de ¿Cuánto es? (tasas o calculadora) en la pantalla de inicio? */
     static boolean hasWidgets(Context ctx) {
         AppWidgetManager m = AppWidgetManager.getInstance(ctx);
         for (Class<?> c : new Class<?>[]{RatesWidget.class, CalcWidget.class}) {

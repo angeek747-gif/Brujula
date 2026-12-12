@@ -1,4 +1,4 @@
-// Brújula — interfaz. La lógica de cálculo vive en lib.js.
+// ¿Cuánto es? — interfaz. La lógica de cálculo vive en lib.js.
 import {
   CURRENCIES, SERIES_LABEL, parseAmount, fmt, fmtPlain, fmtPct, fmtMoney, caracasToday, shortDate,
   officialNow, previousValue, usdtFor, pctChange, rateTable, convert, lastDays, weekAgo, gapSeries, dueAlerts, differential,
@@ -273,7 +273,7 @@ function summaryText() {
   const { amt } = calcResult();
   const t = table();
   const c = current();
-  const lines = [`🧭 Brújula · ${timeStr(new Date().toISOString())}`];
+  const lines = [`💱 ¿Cuánto es? · ${timeStr(new Date().toISOString())}`];
   lines.push(`${fmtMoney(amt, S.from)} equivalen a:`);
   for (const cur of CURS) if (cur !== S.from) lines.push(`• ${fmtMoney(convert(amt, S.from, cur, t), cur)}`);
   const rateLine = S.usdMode === 'custom' ? `Tasa propia ${fmt(t.USD, 2)} Bs/$` : `Dólar ${usdModeLabel()} ${fmt(t.USD, 4)} Bs`;
@@ -410,7 +410,7 @@ function listText() {
   const cur = S.list.cur;
   const t = table();
   const total = listTotal();
-  const lines = ['🧾 Lista · Brújula'];
+  const lines = ['🧾 Lista · ¿Cuánto es?'];
   for (const it of S.list.items) lines.push(`• ${it.name || 'Monto'}: ${fmt(it.qty, it.qty % 1 ? 2 : 0)} × ${fmtMoney(it.price, cur)} = ${fmtMoney(it.qty * it.price, cur)}`);
   lines.push('Total:');
   for (const c of CURS) lines.push(`  ${fmtMoney(convert(total, cur, c, t), c)}`);
@@ -526,11 +526,11 @@ async function checkAlerts() {
   banner.hidden = false;
   banner.innerHTML = `<div><span>🔔 ${esc(msgs.join(' · '))}</span><button aria-label="Cerrar">×</button></div>`;
   if (hasNative('notify')) {
-    for (const m of msgs) try { android.notify('Brújula', m); } catch { /* el banner ya avisa */ }
+    for (const m of msgs) try { android.notify('¿Cuánto es?', m); } catch { /* el banner ya avisa */ }
   } else if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
     try {
       const reg = await navigator.serviceWorker.ready;
-      for (const m of msgs) await reg.showNotification('Brújula', { body: m, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: m });
+      for (const m of msgs) await reg.showNotification('¿Cuánto es?', { body: m, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: m });
     } catch { /* el banner ya avisa */ }
   }
 }

@@ -1,5 +1,5 @@
-// Brújula: funcionamiento sin conexión y alertas en segundo plano.
-const VERSION = 'brujula-v7';
+// ¿Cuánto es?: funcionamiento sin conexión y alertas en segundo plano.
+const VERSION = 'brujula-v8';
 const SHELL = [
   './', 'index.html', 'styles.css', 'app.js', 'lib.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'privacy.html',
@@ -69,7 +69,7 @@ async function checkAlertsInBackground() {
     if (!(now > 0)) continue;
     if (a.dir === 'above' ? now >= a.value : now <= a.value) {
       fired[a.id] = new Date().toISOString();
-      await self.registration.showNotification('Brújula', {
+      await self.registration.showNotification('¿Cuánto es?', {
         body: `${names[a.series]} ${a.dir === 'above' ? 'subió' : 'bajó'} a ${fmt(now)} Bs (tu alerta: ${fmt(a.value)})`,
         icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: a.id,
       });

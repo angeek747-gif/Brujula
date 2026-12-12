@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
-        android:label="Brújula"
+        android:label="¿Cuánto es?"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="true"
@@ -29,7 +29,7 @@
         <receiver
             android:name=".RatesWidget"
             android:exported="false"
-            android:label="Brújula · tasas">
+            android:label="¿Cuánto es? · tasas">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="app.brujula.WIDGET_REFRESH" />
@@ -43,7 +43,7 @@
         <receiver
             android:name=".CalcWidget"
             android:exported="false"
-            android:label="Brújula · calculadora">
+            android:label="¿Cuánto es? · calculadora">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="app.brujula.CALC_KEY" />

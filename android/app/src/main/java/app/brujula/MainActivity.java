@@ -22,7 +22,7 @@ import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
 import android.window.OnBackInvokedDispatcher;
 
-/** Brújula para Android: la app web con funciones nativas (USDT en vivo, avisos, widget). */
+/** ¿Cuánto es? para Android: la app web con funciones nativas (USDT en vivo, avisos, widget). */
 public class MainActivity extends Activity {
     static final String HOME = "https://angeek747-gif.github.io/Brujula/";
     private static final String HOST = "angeek747-gif.github.io";
@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void copy(String text) {
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Brújula", text));
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("¿Cuánto es?", text));
         }
 
         @JavascriptInterface

@@ -1,4 +1,4 @@
-// Bot de Telegram de Brújula. Corre después del robot de tasas (cada 30 min en GitHub Actions).
+// Bot de Telegram de ¿Cuánto es?. Corre después del robot de tasas (cada 30 min en GitHub Actions).
 // - Avisa cuando el BCV publica una tasa nueva.
 // - Avisa cuando una tasa cruza un umbral (/alerta usdt > 1100).
 // - Responde /tasas, /alertas, /borrar, /ayuda (la respuesta llega en la siguiente corrida).
@@ -69,7 +69,7 @@ export function parseAlert(text) {
 const valueOf = (c, s) => (s === 'usd_bcv' ? c.usd : s === 'eur_bcv' ? c.eur : c.usdt);
 
 const HELP = [
-  '<b>Comandos de Brújula</b>',
+  '<b>Comandos de ¿Cuánto es?</b>',
   '/tasas — tasas actuales',
   '/alerta usdt &gt; 1100 — avísame si el USDT sube de 1.100',
   '/alerta dolar &lt; 900 — avísame si el dólar BCV baja de 900',
@@ -88,7 +88,7 @@ export function ratesText(c) {
   lines.push(`🪙 USDT P2P: <b>${f2(c.usdt)} Bs</b>${c.usdtBuy > 0 && c.usdtSell > 0 ? ` (compra ${f2(c.usdtBuy)} · venta ${f2(c.usdtSell)})` : ''}`);
   if (c.usd > 0 && c.usdt > 0) lines.push(`📊 Brecha: ${f2(((c.usdt - c.usd) / c.usd) * 100)} %`);
   if (c.bcvDate && c.bcvDate > c.today) lines.push(`📢 Próxima BCV (${shortDate(c.bcvDate)}): ${f4(c.bcvValue)} Bs`);
-  lines.push(`<a href="${APP_URL}">Abrir Brújula</a>`);
+  lines.push(`<a href="${APP_URL}">Abrir ¿Cuánto es?</a>`);
   return lines.join('\n');
 }
 

@@ -24,7 +24,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="7dp"
             android:layout_weight="1"
-            android:text="Brújula"
+            android:text="¿Cuánto es?"
             android:textColor="#F7F2E8"
             android:textSize="15sp"
             android:textStyle="bold" />

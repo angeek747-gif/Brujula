@@ -1,4 +1,4 @@
-// Lógica pura de Brújula (sin DOM): números, conversiones, historial, alertas y diferencial.
+// Lógica pura de ¿Cuánto es? (sin DOM): números, conversiones, historial, alertas y diferencial.
 
 /** @typedef {'VES'|'USD'|'EUR'|'USDT'} Cur */
 /** @typedef {'bcv'|'usdt'|'avg'|'custom'} UsdMode */

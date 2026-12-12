@@ -8,7 +8,7 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId 'io.github.angeek747.brujula'
+        applicationId 'io.github.angeek747.cuantoes'
         minSdk 24
         targetSdk 36
         versionCode runNumber

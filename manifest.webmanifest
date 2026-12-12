@@ -1,6 +1,6 @@
 {
-  "name": "Brújula · Tasas y calculadora",
-  "short_name": "Brújula",
+  "name": "¿Cuánto es? · Tasas y calculadora",
+  "short_name": "¿Cuánto es?",
   "description": "Dólar BCV, Euro BCV y USDT P2P con calculadora multimoneda al instante.",
   "lang": "es",
   "start_url": "./",

@@ -1,4 +1,4 @@
-# Ficha de Brújula para Google Play
+# Ficha de ¿Cuánto es? para Google Play
 
 Copia y pega cada bloque en Play Console. Las imágenes están en la carpeta `tienda/play/`.
 
@@ -6,9 +6,9 @@ Copia y pega cada bloque en Play Console. Las imágenes están en la carpeta `ti
 
 ## Detalles de la app (Ficha principal de Play Store)
 
-**Nombre de la app** (25 / 30 caracteres)
+**Nombre de la app** (29 / 30 caracteres)
 ```
-Brújula: Dólar BCV y USDT
+¿Cuánto es? Dólar, Euro, USDT
 ```
 
 **Descripción breve** (78 / 80 caracteres)
@@ -18,7 +18,7 @@ Dólar BCV, euro y USDT P2P al momento, con calculadora en bolívares y alertas.
 
 **Descripción completa**
 ```
-Brújula te da las tasas que usas todos los días en Venezuela y convierte cualquier monto al instante, sin publicidad y sin registrarte.
+¿Cuánto es? te da las tasas que usas todos los días en Venezuela y convierte cualquier monto al instante, sin publicidad y sin registrarte.
 
 TASAS AL MOMENTO
 • Dólar y euro oficiales del BCV, con la tasa del día siguiente apenas el BCV la publica.
@@ -33,7 +33,7 @@ CALCULADORA MULTIMONEDA
 • Invierte las monedas o limpia todo con un toque, y guarda tus montos frecuentes.
 
 ¿PAGO EN BOLÍVARES O EN DÓLARES?
-Pon el precio, la tasa del comercio y las comisiones, y Brújula te dice qué forma de pago te sale más barata y cuánto ahorras.
+Pon el precio, la tasa del comercio y las comisiones, y la app te dice qué forma de pago te sale más barata y cuánto ahorras.
 
 HISTORIAL Y BRECHA
 • Gráficos de 7 días, 30 días y 1 año.
@@ -52,10 +52,10 @@ FUNCIONA SIN CONEXIÓN Y CON MODO OSCURO
 Guarda las últimas tasas para que puedas calcular aunque no tengas internet.
 
 PRIVACIDAD
-Brújula no pide registro ni recoge tus datos. Tus listas, alertas y preferencias se quedan en tu teléfono.
+La app no pide registro ni recoge tus datos. Tus listas, alertas y preferencias se quedan en tu teléfono.
 
 AVISO
-Brújula no es una app oficial del Banco Central de Venezuela ni de Binance, y no está afiliada a ningún organismo. Las tasas son de referencia y pueden tener retrasos. No es asesoría financiera.
+¿Cuánto es? no es una app oficial del Banco Central de Venezuela ni de Binance, y no está afiliada a ningún organismo. Las tasas son de referencia y pueden tener retrasos. No es asesoría financiera.
 ```
 
 **Categoría:** Finanzas
@@ -96,7 +96,7 @@ Brújula no es una app oficial del Banco Central de Venezuela ni de Binance, y n
 - ¿Todos los datos se encriptan en tránsito? **Sí** (todas las conexiones son HTTPS).
 - ¿Ofreces una forma de solicitar que se borren los datos? No aplica: no se recopilan datos.
 
-**Funciones financieras:** marca **"Mi app no ofrece ninguna de estas funciones financieras"**. Brújula solo muestra tasas de referencia y hace cálculos; no presta dinero, no hace pagos, no compra ni vende criptomonedas ni guarda dinero de nadie.
+**Funciones financieras:** marca **"Mi app no ofrece ninguna de estas funciones financieras"**. La app solo muestra tasas de referencia y hace cálculos; no presta dinero, no hace pagos, no compra ni vende criptomonedas ni guarda dinero de nadie.
 
 **Apps gubernamentales:** No (no es del gobierno ni está hecha por encargo de él).
 

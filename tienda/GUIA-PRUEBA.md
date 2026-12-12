@@ -1,13 +1,13 @@
-# Cómo dejar Brújula en prueba cerrada en Google Play
+# Cómo dejar ¿Cuánto es? en prueba cerrada en Google Play
 
 Todo lo técnico ya está listo. Estos son los pasos que solo puedes hacer tú con tu cuenta.
 
 ## 1. Activar la firma fija (una sola vez, en GitHub)
-Repo **Brujula** → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**
+Repo **brujula** (el repositorio conserva su nombre) → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**
 - Name: `BRUJULA_KEY_PASS`
 - Secret: la contraseña que te pasó Claude en el chat
 
-A partir de ahí, cada versión sale firmada siempre con la misma llave. Así las actualizaciones se instalan encima y en *Releases* aparece también **Brujula.aab**, que es el archivo para Google Play.
+A partir de ahí, cada versión sale firmada siempre con la misma llave. Así las actualizaciones se instalan encima y en *Releases* aparece también **CuantoEs.aab**, que es el archivo para Google Play.
 
 Huella SHA-256 de la llave de subida (para comprobar en Play Console):
 `9C:A9:21:47:47:DB:85:87:B8:D9:3C:74:D0:FE:C6:03:2D:B1:21:B2:AA:2E:58:1E:D0:0A:88:C6:7E:73:BA:BD`
@@ -18,7 +18,7 @@ Huella SHA-256 de la llave de subida (para comprobar en Play Console):
 3. Verifica tu identidad (documento) y tu teléfono. Google también te pedirá confirmar que tienes un Android, con la app Play Console.
 
 ## 3. Crear la app
-1. **Crear app** → nombre `Brújula: Dólar BCV y USDT` → idioma **Español (Latinoamérica)** → **App** → **Gratis**.
+1. **Crear app** → nombre `¿Cuánto es? Dólar, Euro, USDT` → idioma **Español (Latinoamérica)** → **App** → **Gratis**.
 2. Llena **Contenido de la app** y **Ficha de Play Store** con lo que está en `tienda/FICHA.md`.
 3. Sube las imágenes de `tienda/play/`.
 
@@ -26,9 +26,9 @@ Huella SHA-256 de la llave de subida (para comprobar en Play Console):
 1. **Pruebas → Prueba cerrada → Crear canal** (o usa el canal "Alpha").
 2. **Países:** Venezuela (y otros donde tengas probadores).
 3. **Probadores:** crea una lista con los correos Gmail de **al menos 12 personas** (mejor 15 a 20, por si alguien se sale).
-4. **Crear versión:** sube `Brujula.aab` desde https://github.com/angeek747-gif/Brujula/releases/latest
+4. **Crear versión:** sube `CuantoEs.aab` desde https://github.com/angeek747-gif/Brujula/releases/latest
    - Acepta **Firma de apps de Google Play** (Google guarda la llave final; la tuya es solo para subir).
-   - Notas de la versión: "Primera versión de prueba de Brújula."
+   - Notas de la versión: "Primera versión de prueba de ¿Cuánto es?."
 5. Envía a revisión. Cuando la aprueben (unas horas o días), copia el **enlace para unirse** y mándaselo a tus probadores.
 6. Cada probador debe: abrir el enlace → **Convertirse en probador** → instalar desde Play Store → **no salirse durante 14 días**.
 
