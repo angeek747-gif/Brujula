@@ -7,7 +7,7 @@
     android:minResizeWidth="200dp"
     android:minResizeHeight="200dp"
     android:resizeMode="horizontal|vertical"
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_calc"
     android:previewLayout="@layout/widget_calc"
     android:description="@string/calc_widget_desc"

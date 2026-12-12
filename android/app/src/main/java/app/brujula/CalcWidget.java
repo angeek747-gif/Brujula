@@ -50,10 +50,8 @@ public class CalcWidget extends AppWidgetProvider {
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         render(context);
         WidgetJobService.schedulePeriodic(context);
-        // Si aún no hay tasas guardadas (no hay widget de tasas), las baja ya.
-        if (context.getSharedPreferences(RATES_PREFS, Context.MODE_PRIVATE).getString("json", null) == null) {
-            RatesWidget.refreshDirect(context, goAsync());
-        }
+        // El sistema llama aquí cada ~30 min aunque el ahorro de batería frene los jobs: descarga ya.
+        if (RatesWidget.isStale(context)) RatesWidget.refreshDirect(context, goAsync());
     }
 
     @Override
@@ -101,6 +99,8 @@ public class CalcWidget extends AppWidgetProvider {
         }
         ed.apply();
         render(context, status);
+        // Al usar la calculadora con tasas viejas, se actualizan en ese momento (el sistema lo permite).
+        if (RatesWidget.isStale(context)) RatesWidget.refreshDirect(context, goAsync());
     }
 
     /** Tasa propia guardada (Bs por $), o 0 si no hay. */

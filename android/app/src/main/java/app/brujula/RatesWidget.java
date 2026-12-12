@@ -24,6 +24,9 @@ import java.util.TimeZone;
 /** Widget de pantalla de inicio: dólar BCV, euro BCV y USDT P2P, con la hora de actualización. */
 public class RatesWidget extends AppWidgetProvider {
     static final String ACTION_REFRESH = "app.brujula.WIDGET_REFRESH";
+    /** Alarma de respaldo: actualiza sin mostrar "Actualizando…". */
+    static final String ACTION_TICK = "app.brujula.WIDGET_TICK";
+    private static final long STALE_MS = 15 * 60 * 1000L;
     private static final String DATA_URL = "https://angeek747-gif.github.io/Brujula/data/latest.json";
     private static final String PREFS = "brujula_widget";
 
@@ -51,6 +54,8 @@ public class RatesWidget extends AppWidgetProvider {
             render(context, null, "Actualizando…");
             WidgetJobService.schedulePeriodic(context);
             refreshDirect(context, goAsync());
+        } else if (ACTION_TICK.equals(intent.getAction())) {
+            if (WidgetJobService.hasWidgets(context) && isStale(context)) refreshDirect(context, goAsync());
         }
     }
 
@@ -88,6 +93,7 @@ public class RatesWidget extends AppWidgetProvider {
             json = null;
         }
         boolean fresh = json != null;
+        if (fresh) sp.edit().putLong("fetchedAt", System.currentTimeMillis()).apply();
         if (json == null) json = sp.getString("json", null);
         if (fresh) render(app, json, null);      // pinta ya lo de GitHub; Binance puede tardar
         String merged = withLiveUsdt(json);
@@ -97,6 +103,12 @@ public class RatesWidget extends AppWidgetProvider {
         if (!fresh && !live) status = timeOfJson(merged) + " · sin conexión";
         render(app, merged, status);
         return fresh || live;
+    }
+
+    /** ¿Pasaron más de 15 min desde la última descarga buena? */
+    static boolean isStale(Context context) {
+        long at = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("fetchedAt", 0);
+        return System.currentTimeMillis() - at > STALE_MS;
     }
 
     static String timeOfJsonPublic(String json) {
