@@ -555,7 +555,25 @@ function switchView(name) {
   if (name === 'more') pullFiredFromWorker();
 }
 
+/** Pasa la tasa propia al widget calculadora de Android (0 la borra). */
+function syncCustomToWidget() {
+  if (!hasNative('setCustomRate')) return;
+  const n = parseAmount(S.custom);
+  try { android.setCustomRate(String(n > 0 ? n : 0)); } catch { /* nada */ }
+}
+
+/** Si en el widget se fijó una tasa propia, la app la adopta (el widget guarda siempre la última). */
+function adoptCustomFromWidget() {
+  if (!hasNative('getCustomRate')) return;
+  let n = NaN;
+  try { n = Number(android.getCustomRate()); } catch { /* nada */ }
+  if (!(n > 0) || Math.abs(n - parseAmount(S.custom)) < 1e-6) return;
+  S.custom = fmtPlain(n, 4).replace(/0+$/, '').replace(/,$/, '');
+  save();
+}
+
 function bind() {
+  adoptCustomFromWidget();
   const amount = /** @type {HTMLInputElement} */ ($('#amount'));
   const from = /** @type {HTMLSelectElement} */ ($('#from'));
   const to = /** @type {HTMLSelectElement} */ ($('#to'));
@@ -568,7 +586,7 @@ function bind() {
   amount.addEventListener('input', () => { S.amount = amount.value; save(); renderCalc(); scheduleRecent(); });
   from.addEventListener('change', () => { S.from = /** @type {Cur} */ (from.value); if (S.from === S.to) { S.to = S.from === 'VES' ? 'USD' : 'VES'; fillCurSelect(to, S.to); } save(); renderCalc(); });
   to.addEventListener('change', () => { S.to = /** @type {Cur} */ (to.value); if (S.from === S.to) { S.from = S.to === 'VES' ? 'USD' : 'VES'; fillCurSelect(from, S.from); } save(); renderCalc(); });
-  custom.addEventListener('input', () => { S.custom = custom.value; save(); renderCalc(); renderList(); });
+  custom.addEventListener('input', () => { S.custom = custom.value; save(); syncCustomToWidget(); renderCalc(); renderList(); });
 
   $('#swap').addEventListener('click', () => {
     const { res } = calcResult();
@@ -624,7 +642,7 @@ function bind() {
     const n = current().usdNext;
     if (!n) return;
     S.usdMode = 'custom'; S.custom = fmtPlain(n.value, 4); custom.value = S.custom;
-    save(); renderCalc(); toast('Calculando con la próxima tasa BCV');
+    save(); syncCustomToWidget(); renderCalc(); toast('Calculando con la próxima tasa BCV');
   });
   document.body.addEventListener('click', (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest('[data-copy]');
@@ -783,7 +801,13 @@ function bind() {
   }
 
   // refresco automático
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadData(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    const before = S.custom;
+    adoptCustomFromWidget();
+    if (S.custom !== before) { /** @type {HTMLInputElement} */ ($('#custom-rate')).value = S.custom; renderCalc(); renderList(); }
+    loadData();
+  });
   window.addEventListener('online', () => loadData());
   window.addEventListener('offline', () => { online = false; renderStatus(); });
   setInterval(() => { if (!document.hidden) loadData(); }, 5 * 60 * 1000);

@@ -209,6 +209,20 @@ public class MainActivity extends Activity {
             return ctx.getSharedPreferences(AlertJobService.PREFS, Context.MODE_PRIVATE).getString("fired", "{}");
         }
 
+        /** Tasa propia de la app (Bs por $) para el widget calculadora; 0 la borra. */
+        @JavascriptInterface
+        public void setCustomRate(String rate) {
+            double r = 0;
+            try { r = Double.parseDouble(rate); } catch (Exception ignored) { }
+            CalcWidget.setCustomRate(ctx, r);
+        }
+
+        /** Tasa propia guardada en el widget (puede haberse fijado desde ahí), "0" si no hay. */
+        @JavascriptInterface
+        public String getCustomRate() {
+            return Double.toString(CalcWidget.customRate(ctx));
+        }
+
         @JavascriptInterface
         public void setDarkMode(boolean dark) {
             act.runOnUiThread(() -> {

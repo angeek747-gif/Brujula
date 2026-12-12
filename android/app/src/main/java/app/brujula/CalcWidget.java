@@ -16,8 +16,9 @@ import java.text.NumberFormat;
 import java.util.Locale;
 
 /**
- * Widget calculadora: escribe un monto con el teclado del widget y lo convierte
- * entre bolívares y dólar BCV, euro BCV o USDT P2P, usando las tasas que guarda RatesWidget.
+ * Widget calculadora: escribe un monto con el teclado del widget y lo convierte entre bolívares
+ * y dólar BCV, euro BCV, USDT P2P, dólar promedio (BCV + USDT) / 2 o una tasa propia.
+ * Usa las tasas que guarda RatesWidget; la tasa propia se fija desde el widget o desde la app.
  */
 public class CalcWidget extends AppWidgetProvider {
     static final String ACTION_KEY = "app.brujula.CALC_KEY";
@@ -27,21 +28,22 @@ public class CalcWidget extends AppWidgetProvider {
     private static final int MAX_INT_DIGITS = 12;
     private static final int MAX_DEC_DIGITS = 2;
 
-    private static final String[] CUR_KEYS = {"usd_bcv", "eur_bcv", "usdt"};
-    private static final String[] CUR_SHORT = {"$", "€", "USDT"};
-    private static final String[] CUR_NAME = {"DÓLAR BCV", "EURO BCV", "USDT P2P"};
-    private static final int[] CHIP_IDS = {R.id.c_cur_usd, R.id.c_cur_eur, R.id.c_cur_usdt};
+    static final int CUR_AVG = 3;
+    static final int CUR_CUSTOM = 4;
+    private static final String[] CUR_SHORT = {"$", "€", "USDT", "$", "$"};
+    private static final String[] CUR_NAME = {"DÓLAR BCV", "EURO BCV", "USDT P2P", "DÓLAR PROMEDIO", "TASA PROPIA"};
+    private static final int[] CHIP_IDS = {R.id.c_cur_usd, R.id.c_cur_eur, R.id.c_cur_usdt, R.id.c_cur_avg, R.id.c_cur_custom};
 
     /** Teclas del widget: id de la vista → código que llega en el broadcast. */
     private static final int[] KEY_IDS = {
             R.id.k0, R.id.k1, R.id.k2, R.id.k3, R.id.k4, R.id.k5, R.id.k6, R.id.k7, R.id.k8, R.id.k9,
             R.id.k00, R.id.k_comma, R.id.k_back, R.id.k_clear, R.id.k_swap,
-            R.id.c_cur_usd, R.id.c_cur_eur, R.id.c_cur_usdt, R.id.c_refresh
+            R.id.c_cur_usd, R.id.c_cur_eur, R.id.c_cur_usdt, R.id.c_cur_avg, R.id.c_cur_custom, R.id.c_refresh
     };
     private static final String[] KEY_CODES = {
             "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
             "00", ",", "back", "clear", "swap",
-            "cur0", "cur1", "cur2", "refresh"
+            "cur0", "cur1", "cur2", "cur3", "cur4", "refresh"
     };
 
     @Override
@@ -78,16 +80,40 @@ public class CalcWidget extends AppWidgetProvider {
         }
         SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         SharedPreferences.Editor ed = sp.edit();
+        String status = null;
         switch (key) {
             case "swap":
                 ed.putBoolean("fromBs", !sp.getBoolean("fromBs", false));
                 break;
-            case "cur0": case "cur1": case "cur2":
+            case "cur0": case "cur1": case "cur2": case "cur3": case "cur4":
                 ed.putInt("cur", key.charAt(3) - '0');
                 break;
+            case "setrate": {
+                double r = parse(sp.getString("buf", ""));
+                if (r > 0) {
+                    ed.putString("custom", Double.toString(r)).putString("buf", "");
+                    status = "Tasa guardada";
+                }
+                break;
+            }
             default:
                 ed.putString("buf", applyKey(sp.getString("buf", ""), key));
         }
+        ed.apply();
+        render(context, status);
+    }
+
+    /** Tasa propia guardada (Bs por $), o 0 si no hay. */
+    static double customRate(Context context) {
+        String v = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("custom", null);
+        try { return v == null ? 0 : Double.parseDouble(v); }
+        catch (NumberFormatException e) { return 0; }
+    }
+
+    /** La app guarda su "tasa propia" aquí para que el widget la use (0 o menos la borra). */
+    static void setCustomRate(Context context, double rate) {
+        SharedPreferences.Editor ed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
+        if (rate > 0) ed.putString("custom", Double.toString(rate)); else ed.remove("custom");
         ed.apply();
         render(context);
     }
@@ -153,7 +179,7 @@ public class CalcWidget extends AppWidgetProvider {
 
         SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String buf = sp.getString("buf", "");
-        int cur = Math.max(0, Math.min(2, sp.getInt("cur", 0)));
+        int cur = Math.max(0, Math.min(CUR_CUSTOM, sp.getInt("cur", 0)));
         boolean fromBs = sp.getBoolean("fromBs", false);
 
         NumberFormat nf = NumberFormat.getNumberInstance(new Locale("es", "VE"));
@@ -161,14 +187,20 @@ public class CalcWidget extends AppWidgetProvider {
         nf.setMaximumFractionDigits(2);
 
         double rate = 0;
+        String time = null;
         String json = context.getSharedPreferences(RATES_PREFS, Context.MODE_PRIVATE).getString("json", null);
         if (json != null) {
             try {
-                rate = new JSONObject(json).getJSONObject("rates")
-                        .getJSONObject(CUR_KEYS[cur]).getDouble("value");
-                if (status == null) status = RatesWidget.timeOfJsonPublic(json);
+                JSONObject rates = new JSONObject(json).getJSONObject("rates");
+                double usd = rates.getJSONObject("usd_bcv").getDouble("value");
+                double eur = rates.getJSONObject("eur_bcv").getDouble("value");
+                double usdt = rates.getJSONObject("usdt").getDouble("value");
+                double[] byCur = {usd, eur, usdt, (usd + usdt) / 2, 0};
+                rate = byCur[cur];
+                time = RatesWidget.timeOfJsonPublic(json);
             } catch (Exception ignored) { }
         }
+        if (cur == CUR_CUSTOM) rate = customRate(context);
 
         RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.widget_calc);
 
@@ -185,16 +217,23 @@ public class CalcWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.c_input, formatInput(buf));
         v.setTextViewText(R.id.c_to_cur, to);
 
+        String rateText;
         if (rate > 0) {
             double amount = parse(buf);
             double result = fromBs ? amount / rate : amount * rate;
             v.setTextViewText(R.id.c_result, nf.format(result));
-            v.setTextViewText(R.id.c_rate, "1 " + CUR_SHORT[cur] + " = " + nf.format(rate) + " Bs");
+            rateText = "1 " + CUR_SHORT[cur] + " = " + nf.format(rate) + " Bs";
         } else {
             v.setTextViewText(R.id.c_result, "—");
-            v.setTextViewText(R.id.c_rate, "Sin tasas aún");
+            rateText = cur == CUR_CUSTOM ? "Escribe tu tasa y toca Fijar" : "Sin tasas aún";
         }
-        v.setTextViewText(R.id.c_time, status != null ? status : "Sin datos");
+        if (cur == CUR_CUSTOM) {
+            if (rate > 0) rateText += " · Fijar cambia la tasa";
+        } else if (time != null) {
+            rateText += " · " + time;
+        }
+        if (status != null) rateText = status;
+        v.setTextViewText(R.id.c_rate, rateText);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         for (int i = 0; i < KEY_IDS.length; i++) {
@@ -204,8 +243,17 @@ public class CalcWidget extends AppWidgetProvider {
                     .putExtra(EXTRA_KEY, KEY_CODES[i]);
             v.setOnClickPendingIntent(KEY_IDS[i], PendingIntent.getBroadcast(context, 200 + i, k, flags));
         }
-        Intent open = new Intent(context, MainActivity.class);
-        v.setOnClickPendingIntent(R.id.c_open, PendingIntent.getActivity(context, 199, open, flags));
+        // Tecla de abajo a la derecha: "Fijar" con tasa propia (guarda lo escrito como tasa), si no "Abrir".
+        if (cur == CUR_CUSTOM) {
+            v.setTextViewText(R.id.c_open, "Fijar");
+            Intent set = new Intent(context, CalcWidget.class).setAction(ACTION_KEY)
+                    .setData(Uri.parse("brujula://calc/setrate")).putExtra(EXTRA_KEY, "setrate");
+            v.setOnClickPendingIntent(R.id.c_open, PendingIntent.getBroadcast(context, 198, set, flags));
+        } else {
+            v.setTextViewText(R.id.c_open, "Abrir");
+            Intent open = new Intent(context, MainActivity.class);
+            v.setOnClickPendingIntent(R.id.c_open, PendingIntent.getActivity(context, 199, open, flags));
+        }
 
         m.updateAppWidget(cn, v);
     }
