@@ -41,7 +41,7 @@ public class RatesWidget extends AppWidgetProvider {
 
     @Override
     public void onDisabled(Context context) {
-        WidgetJobService.cancelAll(context);
+        WidgetJobService.schedulePeriodic(context); // la cancela si ya no queda ningún widget
     }
 
     @Override
@@ -97,6 +97,10 @@ public class RatesWidget extends AppWidgetProvider {
         if (!fresh && !live) status = timeOfJson(merged) + " · sin conexión";
         render(app, merged, status);
         return fresh || live;
+    }
+
+    static String timeOfJsonPublic(String json) {
+        return timeOfJson(json);
     }
 
     private static String timeOfJson(String json) {
@@ -181,6 +185,7 @@ public class RatesWidget extends AppWidgetProvider {
 
         AppWidgetManager m = AppWidgetManager.getInstance(context);
         m.updateAppWidget(new ComponentName(context, RatesWidget.class), v);
+        CalcWidget.render(context, status); // la calculadora usa las mismas tasas
     }
 
     /** "▲ 0,16 %" en verde, "▼ 0,37 %" en coral, o vacío si no hay dato. */

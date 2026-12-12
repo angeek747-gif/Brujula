@@ -39,6 +39,19 @@
                 android:resource="@xml/rates_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".CalcWidget"
+            android:exported="false"
+            android:label="Brújula · calculadora">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="app.brujula.CALC_KEY" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calc_widget_info" />
+        </receiver>
+
         <service
             android:name=".AlertJobService"
             android:exported="false"

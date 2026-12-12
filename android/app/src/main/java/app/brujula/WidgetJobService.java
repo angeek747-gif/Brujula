@@ -17,11 +17,14 @@ public class WidgetJobService extends JobService {
     private static final int JOB_PERIODIC = 4712;
     private static final int JOB_NOW = 4713;
 
-    /** ¿Hay al menos un widget de Brújula en la pantalla de inicio? */
+    /** ¿Hay al menos un widget de Brújula (tasas o calculadora) en la pantalla de inicio? */
     static boolean hasWidgets(Context ctx) {
         AppWidgetManager m = AppWidgetManager.getInstance(ctx);
-        int[] ids = m.getAppWidgetIds(new ComponentName(ctx, RatesWidget.class));
-        return ids != null && ids.length > 0;
+        for (Class<?> c : new Class<?>[]{RatesWidget.class, CalcWidget.class}) {
+            int[] ids = m.getAppWidgetIds(new ComponentName(ctx, c));
+            if (ids != null && ids.length > 0) return true;
+        }
+        return false;
     }
 
     /** Programa la actualización cada ~15 min (o la cancela si ya no hay widgets). */
